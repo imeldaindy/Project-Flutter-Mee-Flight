@@ -1,0 +1,33 @@
+/// Nama route aplikasi MeeFlight.
+class AppRoutes {
+  static const splash = '/splash';
+  static const welcome = '/welcome';
+  static const login = '/login';
+  static const register = '/register';
+  static const personalData = '/personalData';
+  static const home = '/home';
+  static const airlineSelection = '/airlineSelection';
+  static const myFlights = '/myFlights';
+  static const flightDetail = '/flightDetail';
+  static const passengerList = '/passengerList';
+  static const completePassengerData = '/completePassengerData';
+  static const addPassenger = '/addPassenger';
+  static const seatSelection = '/seatSelection';
+  static const baggageSelection = '/baggageSelection';
+  static const baggagePaymentMethod = '/baggagePaymentMethod';
+  static const qrisPayment = '/qrisPayment';
+  static const paymentSuccess = '/paymentSuccess';
+  static const paymentReceipt = '/paymentReceipt';
+  static const checkinSuccess = '/checkinSuccess';
+  static const boardingPass = '/boardingPass';
+  static const boardingPassSecondPassenger = '/boardingPassSecondPassenger';
+  static const baggageInformation = '/baggageInformation';
+  static const requestAssistance = '/requestAssistance';
+  static const requestStatus = '/requestStatus';
+  static const helpCenter = '/helpCenter';
+  static const helpCenterFaq = '/helpCenterFaq';
+  static const complaintForm = '/complaintForm';
+  static const profile = '/profile';
+  static const terms = '/terms';
+  static const flightHistory = '/flightHistory';
+}
