@@ -26,3 +26,4 @@ flutter:
 
   assets:
     - assets/images/logo/airplane.jpg
+    - assets/images/logo/welcome_plane.png
