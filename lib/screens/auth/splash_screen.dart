@@ -1,16 +1,73 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_colors.dart';
+import 'welcome_screen.dart';
 
-/// Halaman Splash Screen berdasarkan rancangan UI MeeFlight.
-/// TODO: Implementasikan layout sesuai desain Figma.
-class SplashScreen extends StatelessWidget {
+class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+
+    Timer(const Duration(milliseconds: 2500), () {
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const WelcomeScreen(),
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Splash Screen')),
-      body: const Center(
-        child: Text('Implementasi UI Splash Screen MeeFlight'),
+      backgroundColor: navy,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 168,
+              height: 168,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Image.asset(
+                'assets/images/logo/airplane.jpg',
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(height: 25),
+            Text(
+              'Mee-Flight',
+              style: GoogleFonts.bodoniModa(
+                fontSize: 38,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 5),
+            const Text(
+              'Simplify Your Airport Experience',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
