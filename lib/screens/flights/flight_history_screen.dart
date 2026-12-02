@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
+import '../../widgets/simple_page.dart';
 
-/// Halaman Riwayat Penerbangan berdasarkan rancangan UI MeeFlight.
-/// TODO: Implementasikan layout sesuai desain Figma.
 class FlightHistoryScreen extends StatelessWidget {
   const FlightHistoryScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Riwayat Penerbangan')),
-      body: const Center(
-        child: Text('Implementasi UI Riwayat Penerbangan MeeFlight'),
-      ),
+    return const SimplePage(
+      title: 'Riwayat Penerbangan',
+      icon: Icons.history,
+      description:
+          'Riwayat penerbangan yang pernah kamu lakukan akan ditampilkan di sini.',
     );
   }
 }
