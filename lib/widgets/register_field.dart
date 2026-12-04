@@ -7,6 +7,7 @@ class RegisterField extends StatelessWidget {
   final TextEditingController controller;
   final TextInputType keyboardType;
   final bool obscure;
+  final bool isRequired;
   final String? Function(String?)? validator;
 
   const RegisterField({
@@ -16,6 +17,7 @@ class RegisterField extends StatelessWidget {
     required this.controller,
     this.keyboardType = TextInputType.text,
     this.obscure = false,
+    this.isRequired = true,
     this.validator,
   });
 
@@ -24,12 +26,24 @@ class RegisterField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            color: navy,
-            fontWeight: FontWeight.w500,
+        Text.rich(
+          TextSpan(
+            text: label,
+            style: const TextStyle(
+              fontSize: 14,
+              color: navy,
+              fontWeight: FontWeight.w500,
+            ),
+            children: [
+              if (isRequired)
+                const TextSpan(
+                  text: ' *',
+                  style: TextStyle(
+                    color: Color(0xFFE5484D),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+            ],
           ),
         ),
         const SizedBox(height: 9),

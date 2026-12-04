@@ -141,12 +141,23 @@ class _PersonalDataScreenState
                           },
                         ),
                         const SizedBox(height: 25),
-                        const Text(
-                          'Tanggal Lahir',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: navy,
-                            fontWeight: FontWeight.w500,
+                        const Text.rich(
+                          TextSpan(
+                            text: 'Tanggal Lahir',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: navy,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            children: [
+                              TextSpan(
+                                text: ' *',
+                                style: TextStyle(
+                                  color: Color(0xFFE5484D),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 9),

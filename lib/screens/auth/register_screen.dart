@@ -19,6 +19,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final emailController = TextEditingController();
   final phoneController = TextEditingController();
   final passwordController = TextEditingController();
+  final confirmPasswordController = TextEditingController();
 
   bool agreeToTerms = false;
 
@@ -28,6 +29,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     emailController.dispose();
     phoneController.dispose();
     passwordController.dispose();
+    confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -154,6 +156,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           }
                           if (value.length < 8) {
                             return 'Kata sandi minimal 8 karakter';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 25),
+                      RegisterField(
+                        label: 'Konfirmasi kata sandi',
+                        hint: 'Ulangi kata sandi',
+                        controller: confirmPasswordController,
+                        obscure: true,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Konfirmasi kata sandi wajib diisi';
+                          }
+                          if (value != passwordController.text) {
+                            return 'Kata sandi tidak sama';
                           }
                           return null;
                         },
