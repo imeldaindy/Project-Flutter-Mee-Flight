@@ -5,12 +5,14 @@ class InputField extends StatelessWidget {
   final String label;
   final String hint;
   final bool obscure;
+  final TextEditingController? controller;
 
   const InputField({
     super.key,
     required this.label,
     required this.hint,
     this.obscure = false,
+    this.controller,
   });
 
   @override
@@ -28,6 +30,7 @@ class InputField extends StatelessWidget {
         ),
         const SizedBox(height: 9),
         TextField(
+          controller: controller,
           obscureText: obscure,
           decoration: InputDecoration(
             hintText: hint,
