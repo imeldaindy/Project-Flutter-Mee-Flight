@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../models/booking.dart';
 import '../../widgets/main_button.dart';
+import '../checkin/passenger_list_screen.dart';
 
 class FlightDetailScreen extends StatefulWidget {
   final Booking booking;
@@ -123,13 +124,13 @@ class _FlightDetailScreenState extends State<FlightDetailScreen> {
                     return;
                   }
 
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Halaman Data Penumpang segera tersedia.',
-                      ),
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          PassengerListScreen(booking: booking),
                     ),
-                  );
+                  ).then((_) => setState(() {}));
                 },
               ),
             ),
