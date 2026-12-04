@@ -12,7 +12,7 @@ class HelpCenterScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         foregroundColor: navy,
         title: const Text(
-          'Help Center',
+          'Bantuan',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),

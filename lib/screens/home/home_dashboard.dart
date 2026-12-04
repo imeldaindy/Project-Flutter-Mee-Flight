@@ -187,7 +187,7 @@ class HomeDashboard extends StatelessWidget {
                           Expanded(
                             child: ServiceCard(
                               icon: Icons.help_outline,
-                              title: 'Help Center',
+                              title: 'Bantuan',
                               subtitle: 'FAQ & Keluhan',
                               accent: const Color(0xFFE5484D),
                               onTap: () =>

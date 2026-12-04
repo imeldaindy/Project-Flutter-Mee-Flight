@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../widgets/main_button.dart';
 import '../../widgets/register_field.dart';
-import '../home/home_screen.dart';
+import 'login_screen.dart';
 
 class PersonalDataScreen extends StatefulWidget {
   const PersonalDataScreen({super.key});
@@ -217,11 +217,12 @@ class _PersonalDataScreenState
                     text: 'Lanjutkan',
                     onPressed: () {
                       if (_formKey.currentState!.validate()) {
-                        Navigator.pushReplacement(
+                        Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const HomeScreen(),
+                            builder: (_) => const LoginScreen(),
                           ),
+                          (route) => route.isFirst,
                         );
                       }
                     },
