@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../../models/booking.dart';
 import '../../widgets/input_field.dart';
 import '../../widgets/main_button.dart';
+import 'flight_detail_screen.dart';
 
 class _Airline {
   final String name;
@@ -72,11 +74,14 @@ class _AirlineSelectionScreenState
       return;
     }
 
-    final airline = _airlines[selectedIndex].name;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Mencari penerbangan $airline...'),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FlightDetailScreen(
+          booking: Booking.sample(
+            code: bookingController.text.trim().toUpperCase(),
+          ),
+        ),
       ),
     );
   }

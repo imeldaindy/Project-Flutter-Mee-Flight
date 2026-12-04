@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../../models/booking.dart';
+import 'flight_detail_screen.dart';
 
 enum _TripStatus { checkInOpen, notOpen, finished }
 
@@ -135,13 +137,27 @@ class _MyFlightsScreenState extends State<MyFlightsScreen> {
                         return _TripCard(
                           trip: trip,
                           onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Detail penerbangan ${trip.booking} segera tersedia.',
+                            if (trip.status == _TripStatus.checkInOpen) {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => FlightDetailScreen(
+                                    booking: Booking.sample(
+                                      code: trip.booking,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            );
+                              );
+                            } else {
+                              ScaffoldMessenger.of(context)
+                                  .showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Detail untuk penerbangan ini belum tersedia.',
+                                  ),
+                                ),
+                              );
+                            }
                           },
                         );
                       },
