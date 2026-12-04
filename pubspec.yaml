@@ -14,6 +14,7 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   google_fonts: ^6.3.2
+  device_preview: ^3.0.0
 
 dev_dependencies:
   flutter_test:
@@ -27,3 +28,4 @@ flutter:
   assets:
     - assets/images/logo/airplane.jpg
     - assets/images/logo/welcome_plane.png
+    - assets/images/logo/garuda_indonesia.png

@@ -14,6 +14,13 @@ class HomeDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    void open(Widget page) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => page),
+      );
+    }
+
     return SafeArea(
       child: SingleChildScrollView(
         child: Column(
@@ -112,101 +119,94 @@ class HomeDashboard extends StatelessWidget {
                         color: navy,
                       ),
                     ),
-                    const SizedBox(height: 27),
-                    GridView.count(
-                      crossAxisCount: 2,
-                      shrinkWrap: true,
-                      physics:
-                          const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: 38,
-                      crossAxisSpacing: 35,
-                      childAspectRatio: 0.98,
-                      children: [
-                        ServiceCard(
-                          icon: Icons.check,
-                          title: 'Check-in Online',
-                          subtitle: 'Buka 24 jam sebelum terbang',
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const AirlineSelectionScreen(),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Semua kebutuhan bandaramu di satu tempat',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    FeaturedServiceCard(
+                      icon: Icons.check_circle_outline,
+                      title: 'Check-in Online',
+                      subtitle: 'Buka 24 jam sebelum terbang',
+                      actionLabel: 'Mulai',
+                      onTap: () =>
+                          open(const AirlineSelectionScreen()),
+                    ),
+                    const SizedBox(height: 14),
+
+                    SizedBox(
+                      height: 146,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: ServiceCard(
+                              icon: Icons.airplane_ticket_outlined,
+                              title: 'Boarding Pass',
+                              subtitle: 'E-ticket kamu',
+                              accent: orange,
+                              onTap: () =>
+                                  open(const BoardingPassScreen()),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: ServiceCard(
+                              icon: Icons.luggage_outlined,
+                              title: 'Bagasi',
+                              subtitle: 'Info & aturan',
+                              accent: const Color(0xFF12A594),
+                              onTap: () => open(
+                                const BaggageInformationScreen(),
                               ),
-                            );
-                          },
-                        ),
-                        ServiceCard(
-                          icon: Icons.airplane_ticket_outlined,
-                          title: 'Boarding Pass',
-                          subtitle: 'E-ticket kamu',
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const BoardingPassScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                        ServiceCard(
-                          icon: Icons.luggage_outlined,
-                          title: 'Bagasi',
-                          subtitle: 'Info & aturan',
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const BaggageInformationScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                        ServiceCard(
-                          icon: Icons.person_outline,
-                          title: 'Request Assistance',
-                          subtitle: 'Kursi roda, lansia, ibu hamil',
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const RequestAssistanceScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                        ServiceCard(
-                          icon: Icons.question_mark,
-                          title: 'Help Center',
-                          subtitle: 'FAQ & Keluhan',
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const HelpCenterScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                        ServiceCard(
-                          icon: Icons.history,
-                          title: 'Riwayat',
-                          subtitle: 'Penerbangan lalu',
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const FlightHistoryScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    WideServiceCard(
+                      icon: Icons.accessible_forward,
+                      title: 'Request Assistance',
+                      subtitle: 'Kursi roda, lansia, ibu hamil',
+                      accent: const Color(0xFF7C5CFC),
+                      onTap: () =>
+                          open(const RequestAssistanceScreen()),
+                    ),
+                    const SizedBox(height: 14),
+
+                    SizedBox(
+                      height: 146,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: ServiceCard(
+                              icon: Icons.help_outline,
+                              title: 'Help Center',
+                              subtitle: 'FAQ & Keluhan',
+                              accent: const Color(0xFFE5484D),
+                              onTap: () =>
+                                  open(const HelpCenterScreen()),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: ServiceCard(
+                              icon: Icons.history,
+                              title: 'Riwayat',
+                              subtitle: 'Penerbangan lalu',
+                              accent: const Color(0xFF2F6FED),
+                              onTap: () =>
+                                  open(const FlightHistoryScreen()),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 20),
                   ],
