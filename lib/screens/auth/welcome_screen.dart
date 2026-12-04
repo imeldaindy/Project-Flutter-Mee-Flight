@@ -8,9 +8,12 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
     return Scaffold(
       backgroundColor: navy,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Expanded(
@@ -28,9 +31,11 @@ class WelcomeScreen extends StatelessWidget {
               flex: 5,
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 36,
-                  vertical: 24,
+                padding: EdgeInsets.fromLTRB(
+                  36,
+                  24,
+                  36,
+                  24 + bottomInset,
                 ),
                 decoration: const BoxDecoration(
                   color: Colors.white,
