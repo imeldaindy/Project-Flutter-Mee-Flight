@@ -58,6 +58,7 @@ class Booking {
   final String gate;
   final String boardingTime;
   final List<Passenger> passengers;
+  final Set<String> occupiedSeats;
 
   Booking({
     required this.code,
@@ -80,6 +81,7 @@ class Booking {
     required this.gate,
     required this.boardingTime,
     required this.passengers,
+    this.occupiedSeats = const {},
   });
 
   List<Passenger> get selectedPassengers =>
@@ -116,6 +118,15 @@ class Booking {
         ),
         Passenger(name: 'Zahroni Zafiansyah'),
       ],
+      occupiedSeats: const {
+        '1E',
+        '2D',
+        '4B',
+        '5A',
+        '5F',
+        '6E',
+        '7D',
+      },
     );
   }
 }

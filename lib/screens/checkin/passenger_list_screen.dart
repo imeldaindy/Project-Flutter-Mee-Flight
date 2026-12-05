@@ -5,6 +5,7 @@ import '../../widgets/checkin_stepper.dart';
 import '../../widgets/main_button.dart';
 import 'add_passenger_screen.dart';
 import 'complete_passenger_data_screen.dart';
+import 'seat_selection_screen.dart';
 
 class PassengerListScreen extends StatefulWidget {
   final Booking booking;
@@ -75,7 +76,14 @@ class _PassengerListScreenState extends State<PassengerListScreen> {
       return;
     }
 
-    _showMessage('Halaman Pilih Kursi segera tersedia.');
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SeatSelectionScreen(booking: booking),
+      ),
+    ).then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
