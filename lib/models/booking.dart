@@ -1,3 +1,5 @@
+import '../core/pricing.dart';
+
 enum TripStatus { checkInOpen, notOpen, finished }
 
 class Passenger {
@@ -9,6 +11,7 @@ class Passenger {
   String birthDate;
   String? seat;
   bool selected;
+  int extraBaggageKg;
 
   Passenger({
     required this.name,
@@ -19,10 +22,13 @@ class Passenger {
     this.birthDate = '',
     this.seat,
     this.selected = true,
+    this.extraBaggageKg = 0,
   });
 
   bool get isComplete =>
       idNumber.trim().isNotEmpty && birthDate.trim().isNotEmpty;
+
+  int get baggageCost => extraBaggageKg * baggagePricePerKg;
 
   String get initials {
     final parts = name
@@ -59,6 +65,7 @@ class Booking {
   final String boardingTime;
   final List<Passenger> passengers;
   final Set<String> occupiedSeats;
+  final int freeBaggageKg;
 
   Booking({
     required this.code,
@@ -82,10 +89,24 @@ class Booking {
     required this.boardingTime,
     required this.passengers,
     this.occupiedSeats = const {},
+    this.freeBaggageKg = 20,
   });
 
   List<Passenger> get selectedPassengers =>
       passengers.where((p) => p.selected).toList();
+
+  /// Total tambahan bagasi (kg) semua penumpang yang dipilih.
+  int get totalExtraKg => selectedPassengers.fold(
+        0,
+        (sum, passenger) => sum + passenger.extraBaggageKg,
+      );
+
+  int get baggageSubtotal => totalExtraKg * baggagePricePerKg;
+
+  /// Biaya layanan hanya dikenakan kalau ada bagasi tambahan.
+  int get serviceFee => totalExtraKg > 0 ? baggageServiceFee : 0;
+
+  int get totalPayment => baggageSubtotal + serviceFee;
 
   /// Data contoh sesuai desain. Nanti diganti data asli dari API.
   factory Booking.sample({String? code}) {

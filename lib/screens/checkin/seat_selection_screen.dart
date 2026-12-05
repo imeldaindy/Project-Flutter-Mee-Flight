@@ -3,6 +3,7 @@ import '../../core/app_colors.dart';
 import '../../models/booking.dart';
 import '../../widgets/checkin_stepper.dart';
 import '../../widgets/main_button.dart';
+import 'baggage_selection_screen.dart';
 
 enum _SeatStatus { available, occupied, selected }
 
@@ -89,7 +90,12 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       return;
     }
 
-    _showMessage('Halaman Bagasi segera tersedia.');
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BaggageSelectionScreen(booking: booking),
+      ),
+    );
   }
 
   String get _summary {
