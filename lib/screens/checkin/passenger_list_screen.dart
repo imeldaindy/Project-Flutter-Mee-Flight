@@ -3,6 +3,8 @@ import '../../core/app_colors.dart';
 import '../../models/booking.dart';
 import '../../widgets/checkin_stepper.dart';
 import '../../widgets/main_button.dart';
+import 'add_passenger_screen.dart';
+import 'complete_passenger_data_screen.dart';
 
 class PassengerListScreen extends StatefulWidget {
   final Booking booking;
@@ -21,6 +23,41 @@ class _PassengerListScreenState extends State<PassengerListScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
+  }
+
+  Future<void> _openComplete(Passenger passenger) async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CompletePassengerDataScreen(
+          booking: booking,
+          passenger: passenger,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+    setState(() {});
+
+    if (saved == true) {
+      _showMessage('Data ${passenger.name} tersimpan.');
+    }
+  }
+
+  Future<void> _openAdd() async {
+    final added = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddPassengerScreen(booking: booking),
+      ),
+    );
+
+    if (!mounted) return;
+    setState(() {});
+
+    if (added == true) {
+      _showMessage('Penumpang berhasil ditambahkan.');
+    }
   }
 
   void _next() {
@@ -103,16 +140,12 @@ class _PassengerListScreenState extends State<PassengerListScreen> {
                           passenger.selected = value;
                         });
                       },
-                      onComplete: () => _showMessage(
-                        'Halaman Lengkapi Data segera tersedia.',
-                      ),
+                      onComplete: () => _openComplete(passenger),
                     ),
                   const SizedBox(height: 4),
                   _DashedButton(
                     label: '+ Tambah penumpang',
-                    onTap: () => _showMessage(
-                      'Halaman Tambah Penumpang segera tersedia.',
-                    ),
+                    onTap: _openAdd,
                   ),
                 ],
               ),
