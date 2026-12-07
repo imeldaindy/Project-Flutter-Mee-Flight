@@ -4,6 +4,7 @@ import '../../core/pricing.dart';
 import '../../models/booking.dart';
 import '../../widgets/checkin_stepper.dart';
 import '../../widgets/main_button.dart';
+import '../payment/baggage_payment_method_screen.dart';
 
 class BaggageSelectionScreen extends StatefulWidget {
   final Booking booking;
@@ -37,7 +38,19 @@ class _BaggageSelectionScreenState
       return;
     }
 
-    _showMessage('Halaman Pembayaran segera tersedia.');
+    if (booking.totalPayment == 0) {
+      _showMessage(
+        'Tanpa bagasi tambahan tidak ada biaya. Halaman Check-in Berhasil segera tersedia.',
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BaggagePaymentMethodScreen(booking: booking),
+      ),
+    );
   }
 
   @override
