@@ -115,113 +115,105 @@ class HomeDashboard extends StatelessWidget {
             Transform.translate(
               offset: const Offset(0, -65),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 17),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.only(left: 3),
-                      child: Text(
-                        'Layanan',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: navy,
-                        ),
+                    const Text(
+                      'Layanan',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: navy,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Semua kebutuhan bandaramu di satu tempat',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    FeaturedServiceCard(
+                      icon: Icons.check_circle_outline,
+                      title: 'Check-in Online',
+                      subtitle: 'Buka 24 jam sebelum terbang',
+                      actionLabel: 'Mulai',
+                      onTap: () =>
+                          open(const AirlineSelectionScreen()),
+                    ),
+                    const SizedBox(height: 14),
+
+                    SizedBox(
+                      height: 146,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: ServiceCard(
+                              icon: Icons.airplane_ticket_outlined,
+                              title: 'Boarding Pass',
+                              subtitle: 'E-ticket kamu',
+                              accent: orange,
+                              onTap: () =>
+                                  open(const BoardingPassScreen()),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: ServiceCard(
+                              icon: Icons.luggage_outlined,
+                              title: 'Bagasi',
+                              subtitle: 'Info & aturan',
+                              accent: const Color(0xFF12A594),
+                              onTap: () => open(
+                                const BaggageInformationScreen(),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 14),
 
-                    Material(
-                      color: Colors.white,
-                      elevation: 2,
-                      shadowColor: navy.withOpacity(0.18),
-                      surfaceTintColor: Colors.transparent,
-                      borderRadius: BorderRadius.circular(28),
-                      clipBehavior: Clip.antiAlias,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 12,
-                        ),
-                        child: Column(
-                          children: [
-                            Row(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: ServiceCard(
-                                    icon: Icons.check_circle_outline,
-                                    title: 'Check-in Online',
-                                    accent: blue,
-                                    onTap: () => open(
-                                      const AirlineSelectionScreen(),
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: ServiceCard(
-                                    icon:
-                                        Icons.airplane_ticket_outlined,
-                                    title: 'Boarding Pass',
-                                    accent: orange,
-                                    onTap: () => open(
-                                      const BoardingPassScreen(),
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: ServiceCard(
-                                    icon: Icons.luggage_outlined,
-                                    title: 'Bagasi',
-                                    accent: const Color(0xFF12A594),
-                                    onTap: () => open(
-                                      const BaggageInformationScreen(),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                    WideServiceCard(
+                      icon: Icons.accessible_forward,
+                      title: 'Request Assistance',
+                      subtitle: 'Kursi roda, lansia, ibu hamil',
+                      accent: const Color(0xFF7C5CFC),
+                      onTap: () =>
+                          open(const RequestAssistanceScreen()),
+                    ),
+                    const SizedBox(height: 14),
+
+                    SizedBox(
+                      height: 146,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: ServiceCard(
+                              icon: Icons.help_outline,
+                              title: 'Bantuan',
+                              subtitle: 'FAQ & Keluhan',
+                              accent: const Color(0xFFE5484D),
+                              onTap: () =>
+                                  open(const HelpCenterScreen()),
                             ),
-                            const SizedBox(height: 6),
-                            Row(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: ServiceCard(
-                                    icon: Icons.accessible_forward,
-                                    title: 'Request Assistance',
-                                    accent: const Color(0xFF7C5CFC),
-                                    onTap: () => open(
-                                      const RequestAssistanceScreen(),
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: ServiceCard(
-                                    icon: Icons.help_outline,
-                                    title: 'Bantuan',
-                                    accent: const Color(0xFFE5484D),
-                                    onTap: () => open(
-                                      const HelpCenterScreen(),
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: ServiceCard(
-                                    icon: Icons.history,
-                                    title: 'Riwayat',
-                                    accent: const Color(0xFF2F6FED),
-                                    onTap: () => open(
-                                      const FlightHistoryScreen(),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: ServiceCard(
+                              icon: Icons.history,
+                              title: 'Riwayat',
+                              subtitle: 'Penerbangan lalu',
+                              accent: const Color(0xFF2F6FED),
+                              onTap: () =>
+                                  open(const FlightHistoryScreen()),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 24),
