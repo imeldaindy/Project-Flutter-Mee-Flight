@@ -32,3 +32,11 @@ String formatShortDateTimeId(DateTime value) {
 
   return '$day $month, $hour:$minute';
 }
+
+/// Contoh hasil: "10 Nov".
+String formatShortDateId(DateTime value) {
+  final day = value.day.toString().padLeft(2, '0');
+  final month = _monthNames[value.month - 1];
+
+  return '$day $month';
+}
