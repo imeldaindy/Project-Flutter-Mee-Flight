@@ -52,8 +52,11 @@ class Booking {
   final TripStatus status;
   final String fromCode;
   final String fromName;
+  final String fromCity;
   final String toCode;
   final String toName;
+  final String toCity;
+  final String dateLabel;
   final String departTime;
   final String arriveTime;
   final String duration;
@@ -63,6 +66,7 @@ class Booking {
   final String terminal;
   final String gate;
   final String boardingTime;
+  final String boardingGroup;
   final List<Passenger> passengers;
   final Set<String> occupiedSeats;
   final int freeBaggageKg;
@@ -76,8 +80,11 @@ class Booking {
     required this.status,
     required this.fromCode,
     required this.fromName,
+    required this.fromCity,
     required this.toCode,
     required this.toName,
+    required this.toCity,
+    required this.dateLabel,
     required this.departTime,
     required this.arriveTime,
     required this.duration,
@@ -87,6 +94,7 @@ class Booking {
     required this.terminal,
     required this.gate,
     required this.boardingTime,
+    required this.boardingGroup,
     required this.passengers,
     this.occupiedSeats = const {},
     this.freeBaggageKg = 20,
@@ -119,8 +127,11 @@ class Booking {
       status: TripStatus.checkInOpen,
       fromCode: 'SUB',
       fromName: 'Juanda',
+      fromCity: 'Surabaya',
       toCode: 'CGK',
       toName: 'Soekarno-Hatta',
+      toCity: 'Jakarta',
+      dateLabel: '12 Nov',
       departTime: '10:35',
       arriveTime: '12:05',
       duration: '1j 30m',
@@ -130,6 +141,7 @@ class Booking {
       terminal: '2',
       gate: 'B7',
       boardingTime: '09:55',
+      boardingGroup: 'A',
       passengers: [
         Passenger(
           name: 'Geo Rasendria',

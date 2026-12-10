@@ -5,6 +5,7 @@ import '../../models/booking.dart';
 import '../../widgets/checkin_stepper.dart';
 import '../../widgets/main_button.dart';
 import '../payment/baggage_payment_method_screen.dart';
+import 'checkin_success_screen.dart';
 
 class BaggageSelectionScreen extends StatefulWidget {
   final Booking booking;
@@ -39,8 +40,11 @@ class _BaggageSelectionScreenState
     }
 
     if (booking.totalPayment == 0) {
-      _showMessage(
-        'Tanpa bagasi tambahan tidak ada biaya. Halaman Check-in Berhasil segera tersedia.',
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CheckInSuccessScreen(booking: booking),
+        ),
       );
       return;
     }

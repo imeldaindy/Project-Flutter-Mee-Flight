@@ -5,6 +5,7 @@ import '../../core/pricing.dart';
 import '../../models/booking.dart';
 import '../../models/payment.dart';
 import '../../widgets/main_button.dart';
+import '../checkin/checkin_success_screen.dart';
 import 'payment_receipt_screen.dart';
 
 class PaymentSuccessScreen extends StatelessWidget {
@@ -123,11 +124,11 @@ class PaymentSuccessScreen extends StatelessWidget {
                     MainButton(
                       text: 'Lanjutkan Check-in',
                       onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Halaman Check-in Berhasil segera tersedia.',
-                            ),
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                CheckInSuccessScreen(booking: booking),
                           ),
                         );
                       },
