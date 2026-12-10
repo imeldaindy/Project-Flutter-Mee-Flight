@@ -1,5 +1,9 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
+
 import '../../core/app_colors.dart';
+import '../../core/boarding_pass_pdf.dart';
 import '../../models/booking.dart';
 import '../../widgets/main_button.dart';
 import '../../widgets/qr_placeholder.dart';
@@ -18,6 +22,7 @@ class BoardingPassScreen extends StatefulWidget {
 class _BoardingPassScreenState extends State<BoardingPassScreen> {
   final PageController controller = PageController();
   int page = 0;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -29,6 +34,50 @@ class _BoardingPassScreenState extends State<BoardingPassScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Simpan: web langsung terunduh, HP membuka pratinjau (simpan/cetak).
+  Future<void> _save(Booking booking, List<Passenger> passengers) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final bytes = await buildBoardingPassPdf(booking, passengers);
+      final fileName = boardingPassFileName(booking);
+
+      if (kIsWeb) {
+        await Printing.sharePdf(bytes: bytes, filename: fileName);
+      } else {
+        await Printing.layoutPdf(
+          onLayout: (_) async => bytes,
+          name: fileName,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Gagal membuat PDF boarding pass. Coba lagi.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Bagikan: HP membuka menu bagikan, Chrome mengunduh file.
+  Future<void> _share(Booking booking, List<Passenger> passengers) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final bytes = await buildBoardingPassPdf(booking, passengers);
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: boardingPassFileName(booking),
+      );
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Gagal membagikan boarding pass. Coba lagi.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -151,9 +200,7 @@ class _BoardingPassScreenState extends State<BoardingPassScreen> {
                     child: SizedBox(
                       height: 60,
                       child: OutlinedButton(
-                        onPressed: () => _showMessage(
-                          'Fitur Bagikan segera tersedia.',
-                        ),
+                        onPressed: () => _share(booking, passengers),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.white,
                           side: const BorderSide(color: Colors.white),
@@ -171,10 +218,8 @@ class _BoardingPassScreenState extends State<BoardingPassScreen> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: MainButton(
-                      text: 'Simpan',
-                      onPressed: () => _showMessage(
-                        'Fitur Simpan segera tersedia.',
-                      ),
+                      text: _busy ? 'Memproses...' : 'Simpan',
+                      onPressed: () => _save(booking, passengers),
                     ),
                   ),
                 ],

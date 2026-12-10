@@ -1,20 +1,74 @@
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:printing/printing.dart';
 import '../../core/app_colors.dart';
 import '../../core/date_text.dart';
 import '../../core/pricing.dart';
+import '../../core/receipt_pdf.dart';
 import '../../models/payment.dart';
 import '../../widgets/main_button.dart';
 
-class PaymentReceiptScreen extends StatelessWidget {
+class PaymentReceiptScreen extends StatefulWidget {
   final PaymentReceipt receipt;
 
   const PaymentReceiptScreen({super.key, required this.receipt});
 
-  void _showMessage(BuildContext context, String message) {
+  @override
+  State<PaymentReceiptScreen> createState() => _PaymentReceiptScreenState();
+}
+
+class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
+  bool _busy = false;
+
+  PaymentReceipt get receipt => widget.receipt;
+
+  void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Membuat PDF lalu menjalankan [action]. Tombol tidak bisa ditekan dua
+  /// kali selama PDF masih diproses.
+  Future<void> _runWithPdf(
+    Future<void> Function(Uint8List bytes, String fileName) action,
+  ) async {
+    if (_busy) return;
+
+    setState(() => _busy = true);
+
+    try {
+      final bytes = await buildReceiptPdf(receipt);
+      await action(bytes, receiptFileName(receipt));
+    } catch (_) {
+      if (mounted) _showMessage('Gagal membuat PDF. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _download() {
+    return _runWithPdf((bytes, fileName) async {
+      if (kIsWeb) {
+        // Di browser, file langsung terunduh.
+        await Printing.sharePdf(bytes: bytes, filename: fileName);
+      } else {
+        // Di HP, muncul pratinjau dengan pilihan simpan atau cetak PDF.
+        await Printing.layoutPdf(
+          onLayout: (_) async => bytes,
+          name: fileName,
+        );
+      }
+    });
+  }
+
+  Future<void> _share() {
+    return _runWithPdf((bytes, fileName) async {
+      await Printing.sharePdf(bytes: bytes, filename: fileName);
+    });
   }
 
   @override
@@ -53,8 +107,7 @@ class PaymentReceiptScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
-                      border:
-                          Border.all(color: const Color(0xFFE6EBF2)),
+                      border: Border.all(color: const Color(0xFFE6EBF2)),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x140B2E5C),
@@ -74,8 +127,7 @@ class PaymentReceiptScreen extends StatelessWidget {
                                 width: 40,
                                 height: 40,
                                 fit: BoxFit.cover,
-                                errorBuilder:
-                                    (context, error, stackTrace) {
+                                errorBuilder: (context, error, stackTrace) {
                                   return const SizedBox(
                                     width: 40,
                                     height: 40,
@@ -172,11 +224,9 @@ class PaymentReceiptScreen extends StatelessWidget {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.end,
+                                crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  for (final name
-                                      in receipt.passengerNames)
+                                  for (final name in receipt.passengerNames)
                                     Text(
                                       name,
                                       textAlign: TextAlign.right,
@@ -232,10 +282,7 @@ class PaymentReceiptScreen extends StatelessWidget {
                     child: SizedBox(
                       height: 60,
                       child: OutlinedButton(
-                        onPressed: () => _showMessage(
-                          context,
-                          'Fitur Bagikan segera tersedia.',
-                        ),
+                        onPressed: _busy ? null : _share,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: blue,
                           side: const BorderSide(color: blue),
@@ -253,11 +300,8 @@ class PaymentReceiptScreen extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(
                     child: MainButton(
-                      text: 'Unduh PDF',
-                      onPressed: () => _showMessage(
-                        context,
-                        'Fitur Unduh PDF segera tersedia.',
-                      ),
+                      text: _busy ? 'Memproses...' : 'Unduh PDF',
+                      onPressed: _download,
                     ),
                   ),
                 ],
@@ -335,6 +379,5 @@ class _DottedLinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DottedLinePainter oldDelegate) =>
-      false;
+  bool shouldRepaint(covariant _DottedLinePainter oldDelegate) => false;
 }
