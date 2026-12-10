@@ -22,3 +22,13 @@ String formatDateTimeId(DateTime value) {
 
   return '$day $month ${value.year}, $hour:$minute';
 }
+
+/// Contoh hasil: "12 Nov, 18:10".
+String formatShortDateTimeId(DateTime value) {
+  final day = value.day.toString().padLeft(2, '0');
+  final month = _monthNames[value.month - 1];
+  final hour = value.hour.toString().padLeft(2, '0');
+  final minute = value.minute.toString().padLeft(2, '0');
+
+  return '$day $month, $hour:$minute';
+}
