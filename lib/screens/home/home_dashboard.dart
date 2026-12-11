@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../models/booking.dart';
+import '../../models/booking_store.dart';
+import '../../models/next_booking.dart';
 import '../baggage/baggage_information_screen.dart';
 import '../boarding_pass/boarding_pass_screen.dart';
+import '../flights/add_flight_screen.dart';
 import '../flights/airline_selection_screen.dart';
 import '../flights/flight_detail_screen.dart';
 import '../flights/flight_history_screen.dart';
@@ -102,12 +105,33 @@ class HomeDashboard extends StatelessWidget {
               offset: const Offset(0, -83),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 17),
-                child: FlightTicketCard(
-                  onTap: () => open(
-                    FlightDetailScreen(
-                      booking: Booking.sample(code: 'MF7K2P'),
-                    ),
-                  ),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: bookingsChanged,
+                  builder: (context, _, __) {
+                    final booking = nextBooking();
+
+                    return FlightTicketCard(
+                      booking: booking,
+                      onTap: () {
+                        if (booking == null) {
+                          open(const AddFlightScreen());
+                          return;
+                        }
+
+                        if (booking.status == TripStatus.checkInOpen) {
+                          open(FlightDetailScreen(booking: booking));
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Check-in belum dibuka untuk penerbangan ini.',
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                    );
+                  },
                 ),
               ),
             ),
@@ -198,8 +222,11 @@ class HomeDashboard extends StatelessWidget {
                               title: 'Bantuan',
                               subtitle: 'FAQ & Keluhan',
                               accent: const Color(0xFFE5484D),
-                              onTap: () =>
-                                  open(const HelpCenterScreen()),
+                              onTap: () => open(
+                                const HelpCenterScreen(
+                                  showBackButton: true,
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 14),
