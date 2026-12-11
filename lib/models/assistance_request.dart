@@ -1,4 +1,5 @@
 import '../core/date_text.dart';
+import 'notification_store.dart';
 
 enum AssistanceStatus { processing, done }
 
@@ -74,5 +75,11 @@ void addAssistanceRequest({
       status: AssistanceStatus.processing,
       note: note,
     ),
+  );
+
+  addNotification(
+    title: 'Permintaan bantuan terkirim',
+    message: '${type.title} di $location sedang diproses.',
+    type: NotificationType.assistance,
   );
 }

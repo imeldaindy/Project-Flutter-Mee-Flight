@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'booking.dart';
+import 'notification_store.dart';
 
 /// Daftar pemesanan milik pengguna (sementara di memori aplikasi).
 /// Yang terbaru ada di paling atas. Nanti diganti data dari API.
@@ -118,4 +119,32 @@ bool bookingExists({required String airline, required String code}) {
 void addBooking(Booking booking) {
   myBookings.insert(0, booking);
   bookingsChanged.value++;
+
+  final route =
+      '${booking.flightNumber} ${booking.fromCode} → ${booking.toCode}';
+
+  switch (booking.status) {
+    case TripStatus.checkInOpen:
+      addNotification(
+        title: 'Check-in dibuka',
+        message: 'Check-in $route sudah dibuka. Kamu bisa mulai sekarang.',
+        type: NotificationType.flight,
+      );
+      break;
+    case TripStatus.notOpen:
+      addNotification(
+        title: 'Penerbangan ditambahkan',
+        message:
+            '$route berhasil ditambahkan. Check-in dibuka 24 jam sebelum keberangkatan.',
+        type: NotificationType.flight,
+      );
+      break;
+    case TripStatus.finished:
+      addNotification(
+        title: 'Penerbangan ditambahkan',
+        message: '$route berhasil ditambahkan ke riwayat.',
+        type: NotificationType.flight,
+      );
+      break;
+  }
 }

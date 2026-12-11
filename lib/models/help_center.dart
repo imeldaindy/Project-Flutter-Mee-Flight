@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../core/date_text.dart';
+import 'notification_store.dart';
 
 enum ComplaintStatus { processing, done }
 
@@ -104,10 +105,12 @@ void addComplaintTicket({
 }) {
   _lastTicketNumber++;
 
+  final code = 'HC-${_lastTicketNumber.toString().padLeft(4, '0')}';
+
   complaintTickets.insert(
     0,
     ComplaintTicket(
-      code: 'HC-${_lastTicketNumber.toString().padLeft(4, '0')}',
+      code: code,
       title: title,
       category: category,
       bookingCode: bookingCode,
@@ -116,5 +119,11 @@ void addComplaintTicket({
       status: ComplaintStatus.processing,
       attachments: List.unmodifiable(attachments),
     ),
+  );
+
+  addNotification(
+    title: 'Keluhan diterima',
+    message: '#$code $title sedang diproses.',
+    type: NotificationType.complaint,
   );
 }

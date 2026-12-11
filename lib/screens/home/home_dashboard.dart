@@ -3,6 +3,7 @@ import '../../core/app_colors.dart';
 import '../../models/booking.dart';
 import '../../models/booking_store.dart';
 import '../../models/next_booking.dart';
+import '../../models/notification_store.dart';
 import '../baggage/baggage_information_screen.dart';
 import '../boarding_pass/boarding_pass_screen.dart';
 import '../flights/add_flight_screen.dart';
@@ -11,6 +12,7 @@ import '../flights/flight_detail_screen.dart';
 import '../flights/flight_history_screen.dart';
 import '../support/help_center_screen.dart';
 import '../support/request_assistance_screen.dart';
+import 'notifications_screen.dart';
 import 'widgets/flight_ticket_card.dart';
 import 'widgets/service_card.dart';
 
@@ -62,29 +64,69 @@ class HomeDashboard extends StatelessWidget {
                           fontSize: 13,
                         ),
                       ),
-                      Container(
-                        width: 43,
-                        height: 43,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.85),
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                        child: IconButton(
-                          onPressed: () {
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Belum ada notifikasi baru.',
+                      ValueListenableBuilder<int>(
+                        valueListenable: notificationsChanged,
+                        builder: (context, _, __) {
+                          final unread = unreadNotificationCount();
+
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 43,
+                                height: 43,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.85),
+                                  borderRadius:
+                                      BorderRadius.circular(15),
+                                ),
+                                child: IconButton(
+                                  onPressed: () => open(
+                                    const NotificationsScreen(),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.notifications_none,
+                                    color: blue,
+                                  ),
                                 ),
                               ),
-                            );
-                          },
-                          icon: const Icon(
-                            Icons.notifications_none,
-                            color: blue,
-                          ),
-                        ),
+                              if (unread > 0)
+                                Positioned(
+                                  top: -5,
+                                  right: -5,
+                                  child: IgnorePointer(
+                                    child: Container(
+                                      constraints: const BoxConstraints(
+                                        minWidth: 20,
+                                        minHeight: 20,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                      ),
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFE5484D),
+                                        borderRadius:
+                                            BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        unread > 9 ? '9+' : '$unread',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),
