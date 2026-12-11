@@ -140,18 +140,18 @@ class _AddFlightScreenState extends State<AddFlightScreen> {
     }
   }
 
-  Future<TimeOfDay?> _pickTime(TimeOfDay? current) {
-    return showTimePicker(
+  /// Memilih jam lewat lembar kecil dari bawah (jam dan menit berupa daftar).
+  Future<TimeOfDay?> _pickTime(String title, TimeOfDay? current) {
+    return showModalBottomSheet<TimeOfDay>(
       context: context,
-      initialTime: current ?? const TimeOfDay(hour: 8, minute: 0),
-      builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            alwaysUse24HourFormat: true,
-          ),
-          child: child!,
-        );
-      },
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _TimeSheet(
+        title: title,
+        initial: current ?? const TimeOfDay(hour: 8, minute: 0),
+      ),
     );
   }
 
@@ -387,7 +387,10 @@ class _AddFlightScreenState extends State<AddFlightScreen> {
                               valueText: dep == null ? null : _timeText(dep),
                               icon: Icons.schedule,
                               onTap: () async {
-                                final picked = await _pickTime(departTime);
+                                final picked = await _pickTime(
+                                  'Jam berangkat',
+                                  departTime,
+                                );
                                 if (picked != null) {
                                   setState(() => departTime = picked);
                                 }
@@ -402,7 +405,10 @@ class _AddFlightScreenState extends State<AddFlightScreen> {
                               valueText: arr == null ? null : _timeText(arr),
                               icon: Icons.schedule,
                               onTap: () async {
-                                final picked = await _pickTime(arriveTime);
+                                final picked = await _pickTime(
+                                  'Jam tiba',
+                                  arriveTime,
+                                );
                                 if (picked != null) {
                                   setState(() => arriveTime = picked);
                                 }
@@ -444,6 +450,155 @@ class _AddFlightScreenState extends State<AddFlightScreen> {
               child: MainButton(
                 text: 'Simpan Penerbangan',
                 onPressed: _save,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Lembar pilih jam: dua pilihan biasa (Jam 00-23 dan Menit 00-59).
+class _TimeSheet extends StatefulWidget {
+  final String title;
+  final TimeOfDay initial;
+
+  const _TimeSheet({required this.title, required this.initial});
+
+  @override
+  State<_TimeSheet> createState() => _TimeSheetState();
+}
+
+class _TimeSheetState extends State<_TimeSheet> {
+  late int hour;
+  late int minute;
+
+  @override
+  void initState() {
+    super.initState();
+    hour = widget.initial.hour;
+    minute = widget.initial.minute;
+  }
+
+  InputDecoration _decoration() {
+    return InputDecoration(
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 14,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: const BorderSide(color: Color(0xFFCCCCCC)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: const BorderSide(color: blue),
+      ),
+    );
+  }
+
+  Widget _numberField({
+    required String label,
+    required int value,
+    required int count,
+    required ValueChanged<int> onChanged,
+  }) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 9),
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 14,
+                color: navy,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          DropdownButtonFormField<int>(
+            value: value,
+            isExpanded: true,
+            menuMaxHeight: 300,
+            icon: const Icon(Icons.keyboard_arrow_down),
+            decoration: _decoration(),
+            style: const TextStyle(fontSize: 16, color: navy),
+            items: [
+              for (int i = 0; i < count; i++)
+                DropdownMenuItem(
+                  value: i,
+                  child: Text(i.toString().padLeft(2, '0')),
+                ),
+            ],
+            onChanged: (selected) {
+              if (selected == null) return;
+              onChanged(selected);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.title,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: navy,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                _numberField(
+                  label: 'Jam',
+                  value: hour,
+                  count: 24,
+                  onChanged: (value) => setState(() => hour = value),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  child: Text(
+                    ':',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: navy,
+                    ),
+                  ),
+                ),
+                _numberField(
+                  label: 'Menit',
+                  value: minute,
+                  count: 60,
+                  onChanged: (value) => setState(() => minute = value),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            MainButton(
+              text: 'Pilih',
+              onPressed: () => Navigator.pop(
+                context,
+                TimeOfDay(hour: hour, minute: minute),
               ),
             ),
           ],
