@@ -4,6 +4,16 @@ import '../../models/booking.dart';
 import '../../widgets/main_button.dart';
 import '../checkin/passenger_list_screen.dart';
 
+/// Data dianggap belum ada kalau kosong atau hanya "-".
+bool _isMissing(String value) {
+  final text = value.trim();
+  return text.isEmpty || text == '-';
+}
+
+String _orDefault(String value, String fallback) {
+  return _isMissing(value) ? fallback : value.trim();
+}
+
 class FlightDetailScreen extends StatefulWidget {
   final Booking booking;
 
@@ -23,6 +33,12 @@ class _FlightDetailScreenState extends State<FlightDetailScreen> {
     Color(0xFF12A594),
     Color(0xFF7C5CFC),
   ];
+
+  String get _flightSubtitle {
+    if (_isMissing(booking.aircraft)) return booking.flightNumber;
+
+    return '${booking.flightNumber} ${booking.aircraft.replaceFirst(' ', ' · ')}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +222,7 @@ class _FlightDetailScreenState extends State<FlightDetailScreen> {
                 ),
               ),
               Text(
-                '${booking.flightNumber} ${booking.aircraft.replaceFirst(' ', ' · ')}',
+                _flightSubtitle,
                 style: const TextStyle(
                   fontSize: 12,
                   color: Colors.white70,
@@ -371,13 +387,18 @@ class _FlightDetailScreenState extends State<FlightDetailScreen> {
       child: Column(
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _InfoItem(label: 'Kode booking', value: booking.code),
-              _InfoItem(label: 'Pesawat', value: booking.aircraft),
+              _InfoItem(
+                label: 'Pesawat',
+                value: _orDefault(booking.aircraft, 'Belum tersedia'),
+              ),
             ],
           ),
           const SizedBox(height: 22),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _InfoItem(label: 'Kelas', value: booking.travelClass),
               _InfoItem(label: 'Bagasi', value: booking.baggage),
@@ -385,11 +406,16 @@ class _FlightDetailScreenState extends State<FlightDetailScreen> {
           ),
           const SizedBox(height: 22),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _InfoItem(label: 'Terminal', value: booking.terminal),
+              _InfoItem(
+                label: 'Terminal',
+                value: _orDefault(booking.terminal, 'Belum tersedia'),
+              ),
               _InfoItem(
                 label: 'Gate · Boarding',
-                value: '${booking.gate} · ${booking.boardingTime}',
+                value:
+                    '${_orDefault(booking.gate, 'Belum diumumkan')} · ${booking.boardingTime}',
               ),
             ],
           ),

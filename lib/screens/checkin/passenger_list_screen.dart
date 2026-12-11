@@ -7,6 +7,13 @@ import 'add_passenger_screen.dart';
 import 'complete_passenger_data_screen.dart';
 import 'seat_selection_screen.dart';
 
+const List<Color> _avatarColors = [
+  Color(0xFF1F6FE0),
+  orange,
+  Color(0xFF12A594),
+  Color(0xFF7C5CFC),
+];
+
 class PassengerListScreen extends StatefulWidget {
   final Booking booking;
 
@@ -140,15 +147,16 @@ class _PassengerListScreenState extends State<PassengerListScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  for (final passenger in booking.passengers)
+                  for (int i = 0; i < booking.passengers.length; i++)
                     _PassengerCard(
-                      passenger: passenger,
+                      passenger: booking.passengers[i],
+                      avatarColor: _avatarColors[i % _avatarColors.length],
                       onChanged: (value) {
                         setState(() {
-                          passenger.selected = value;
+                          booking.passengers[i].selected = value;
                         });
                       },
-                      onComplete: () => _openComplete(passenger),
+                      onComplete: () => _openComplete(booking.passengers[i]),
                     ),
                   const SizedBox(height: 4),
                   _DashedButton(
@@ -174,11 +182,13 @@ class _PassengerListScreenState extends State<PassengerListScreen> {
 
 class _PassengerCard extends StatelessWidget {
   final Passenger passenger;
+  final Color avatarColor;
   final ValueChanged<bool> onChanged;
   final VoidCallback onComplete;
 
   const _PassengerCard({
     required this.passenger,
+    required this.avatarColor,
     required this.onChanged,
     required this.onComplete,
   });
@@ -226,17 +236,16 @@ class _PassengerCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE0ECFB),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.person_outline,
-              color: blue,
-              size: 28,
+          CircleAvatar(
+            radius: 27,
+            backgroundColor: avatarColor,
+            child: Text(
+              passenger.initials,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
             ),
           ),
           const SizedBox(width: 12),

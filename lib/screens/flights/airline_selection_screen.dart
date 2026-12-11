@@ -1,43 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../../models/airline.dart';
 import '../../models/booking.dart';
+import '../../models/booking_store.dart';
 import '../../widgets/input_field.dart';
 import '../../widgets/main_button.dart';
+import 'add_flight_screen.dart';
 import 'flight_detail_screen.dart';
-
-class _Airline {
-  final String name;
-  final String logo;
-
-  const _Airline(this.name, this.logo);
-}
-
-const List<_Airline> _airlines = [
-  _Airline(
-    'Garuda Indonesia',
-    'assets/images/logo/garuda_indonesia.png',
-  ),
-  _Airline(
-    'Batik Air',
-    'assets/images/logo/batik_air.png',
-  ),
-  _Airline(
-    'Lion Air',
-    'assets/images/logo/lion_air.png',
-  ),
-  _Airline(
-    'AirAsia',
-    'assets/images/logo/airasia.png',
-  ),
-  _Airline(
-    'Citilink',
-    'assets/images/logo/citilink.png',
-  ),
-  _Airline(
-    'Super Air Jet',
-    'assets/images/logo/super_air_jet.png',
-  ),
-];
 
 class AirlineSelectionScreen extends StatefulWidget {
   const AirlineSelectionScreen({super.key});
@@ -50,9 +19,17 @@ class AirlineSelectionScreen extends StatefulWidget {
 class _AirlineSelectionScreenState
     extends State<AirlineSelectionScreen> {
   int selectedIndex = 0;
+  bool notFound = false;
 
   final bookingController = TextEditingController();
   final lastNameController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    bookingController.addListener(_clearNotFound);
+    lastNameController.addListener(_clearNotFound);
+  }
 
   @override
   void dispose() {
@@ -61,29 +38,81 @@ class _AirlineSelectionScreenState
     super.dispose();
   }
 
+  void _clearNotFound() {
+    if (notFound) {
+      setState(() => notFound = false);
+    }
+  }
+
+  void _showMessage(String text) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
   void search() {
     if (bookingController.text.trim().isEmpty ||
         lastNameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Isi kode booking dan nama belakang terlebih dahulu.',
-          ),
-        ),
-      );
+      _showMessage('Isi kode booking dan nama belakang terlebih dahulu.');
       return;
+    }
+
+    final booking = findBooking(
+      airline: airlines[selectedIndex].name,
+      code: bookingController.text,
+      lastName: lastNameController.text,
+    );
+
+    if (booking == null) {
+      setState(() => notFound = true);
+      return;
+    }
+
+    setState(() => notFound = false);
+
+    switch (booking.status) {
+      case TripStatus.finished:
+        _showMessage('Penerbangan ini sudah selesai.');
+        return;
+      case TripStatus.notOpen:
+        _showMessage(
+          'Check-in belum dibuka. Check-in dibuka 24 jam sebelum keberangkatan.',
+        );
+        return;
+      case TripStatus.checkInOpen:
+        break;
     }
 
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => FlightDetailScreen(
-          booking: Booking.sample(
-            code: bookingController.text.trim().toUpperCase(),
-          ),
+        builder: (_) => FlightDetailScreen(booking: booking),
+      ),
+    );
+  }
+
+  Future<void> _addFlight() async {
+    final added = await Navigator.push<Booking>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddFlightScreen(
+          initialAirlineIndex: selectedIndex,
+          initialCode: bookingController.text.trim().toUpperCase(),
         ),
       ),
     );
+
+    if (added == null || !mounted) return;
+
+    final index = airlines.indexWhere((a) => a.name == added.airline);
+
+    setState(() {
+      if (index >= 0) selectedIndex = index;
+      notFound = false;
+    });
+
+    bookingController.text = added.code;
+    lastNameController.text = lastNameOf(added.passengers.first.name);
   }
 
   @override
@@ -130,7 +159,7 @@ class _AirlineSelectionScreenState
                     GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _airlines.length,
+                      itemCount: airlines.length,
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
@@ -140,11 +169,12 @@ class _AirlineSelectionScreenState
                       ),
                       itemBuilder: (context, index) {
                         return _AirlineCard(
-                          airline: _airlines[index],
+                          airline: airlines[index],
                           selected: index == selectedIndex,
                           onTap: () {
                             setState(() {
                               selectedIndex = index;
+                              notFound = false;
                             });
                           },
                         );
@@ -161,6 +191,31 @@ class _AirlineSelectionScreenState
                       label: 'Nama belakang',
                       hint: 'Rasendria',
                       controller: lastNameController,
+                    ),
+                    if (notFound) ...[
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Pemesanan tidak ditemukan. Periksa maskapai, '
+                        'kode booking, dan nama belakang.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFFD32F2F),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    TextButton(
+                      onPressed: _addFlight,
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        alignment: Alignment.centerLeft,
+                      ),
+                      child: const Text(
+                        'Belum terdaftar? Tambah penerbangan',
+                        style: TextStyle(fontSize: 14, color: blue),
+                      ),
                     ),
                   ],
                 ),
@@ -181,7 +236,7 @@ class _AirlineSelectionScreenState
 }
 
 class _AirlineCard extends StatelessWidget {
-  final _Airline airline;
+  final Airline airline;
   final bool selected;
   final VoidCallback onTap;
 

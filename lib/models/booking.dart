@@ -57,6 +57,7 @@ class Booking {
   final String toName;
   final String toCity;
   final String dateLabel;
+  final int? year;
   final String departTime;
   final String arriveTime;
   final String duration;
@@ -96,9 +97,13 @@ class Booking {
     required this.boardingTime,
     required this.boardingGroup,
     required this.passengers,
+    this.year,
     this.occupiedSeats = const {},
     this.freeBaggageKg = 20,
   });
+
+  /// Contoh: "12 Nov 2026" (atau "12 Nov" kalau tahun tidak diisi).
+  String get fullDateLabel => year == null ? dateLabel : '$dateLabel $year';
 
   List<Passenger> get selectedPassengers =>
       passengers.where((p) => p.selected).toList();
@@ -132,6 +137,7 @@ class Booking {
       toName: 'Soekarno-Hatta',
       toCity: 'Jakarta',
       dateLabel: '12 Nov',
+      year: 2026,
       departTime: '10:35',
       arriveTime: '12:05',
       duration: '1j 30m',

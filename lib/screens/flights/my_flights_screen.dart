@@ -1,60 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../models/booking.dart';
+import '../../models/booking_store.dart';
+import 'add_flight_screen.dart';
 import 'flight_detail_screen.dart';
-
-enum _TripStatus { checkInOpen, notOpen, finished }
-
-class _Trip {
-  final String airline;
-  final String flightNumber;
-  final String from;
-  final String to;
-  final String date;
-  final String booking;
-  final _TripStatus status;
-
-  const _Trip({
-    required this.airline,
-    required this.flightNumber,
-    required this.from,
-    required this.to,
-    required this.date,
-    required this.booking,
-    required this.status,
-  });
-}
-
-// Data contoh sesuai desain. Nanti diganti data asli dari API.
-const List<_Trip> _trips = [
-  _Trip(
-    airline: 'Garuda Indonesia',
-    flightNumber: 'GA 315',
-    from: 'SUB',
-    to: 'CGK',
-    date: '12 Nov 2026',
-    booking: 'MF7K2P',
-    status: _TripStatus.checkInOpen,
-  ),
-  _Trip(
-    airline: 'Batik Air',
-    flightNumber: 'ID 6512',
-    from: 'SUB',
-    to: 'CGK',
-    date: '02 Nov 2026',
-    booking: 'QX81LD',
-    status: _TripStatus.notOpen,
-  ),
-  _Trip(
-    airline: 'Lion Air',
-    flightNumber: 'JT 592',
-    from: 'SUB',
-    to: 'CGK',
-    date: '25 Okt 2026',
-    booking: 'RT55ZA',
-    status: _TripStatus.finished,
-  ),
-];
 
 class MyFlightsScreen extends StatefulWidget {
   const MyFlightsScreen({super.key});
@@ -66,104 +15,142 @@ class MyFlightsScreen extends StatefulWidget {
 class _MyFlightsScreenState extends State<MyFlightsScreen> {
   bool showHistory = false;
 
+  Future<void> _addFlight() async {
+    await Navigator.push<Booking>(
+      context,
+      MaterialPageRoute(builder: (_) => const AddFlightScreen()),
+    );
+  }
+
+  void _openTrip(Booking booking) {
+    if (booking.status == TripStatus.checkInOpen) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => FlightDetailScreen(booking: booking),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Detail untuk penerbangan ini belum tersedia.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final trips = _trips.where((trip) {
-      final isFinished = trip.status == _TripStatus.finished;
-      return showHistory ? isFinished : !isFinished;
-    }).toList();
-
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 28, 20, 0),
-              child: Text(
-                'Penerbangan Saya',
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: navy,
-                ),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 6, 20, 0),
-              child: Text(
-                'Daftar kode booking kamu',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF64748B),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              child: Row(
-                children: [
-                  _FilterChip(
-                    label: 'Akan Datang',
-                    selected: !showHistory,
-                    onTap: () => setState(() => showHistory = false),
-                  ),
-                  const SizedBox(width: 12),
-                  _FilterChip(
-                    label: 'Riwayat',
-                    selected: showHistory,
-                    onTap: () => setState(() => showHistory = true),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Expanded(
-              child: trips.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'Belum ada penerbangan.',
-                        style: TextStyle(color: Colors.grey),
+        child: ValueListenableBuilder<int>(
+          valueListenable: bookingsChanged,
+          builder: (context, _, __) {
+            final trips = myBookings.where((booking) {
+              final isFinished = booking.status == TripStatus.finished;
+              return showHistory ? isFinished : !isFinished;
+            }).toList();
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Penerbangan Saya',
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.bold,
+                            color: navy,
+                          ),
+                        ),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                      itemCount: trips.length,
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(height: 18),
-                      itemBuilder: (context, index) {
-                        final trip = trips[index];
-                        return _TripCard(
-                          trip: trip,
-                          onTap: () {
-                            if (trip.status == _TripStatus.checkInOpen) {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => FlightDetailScreen(
-                                    booking: Booking.sample(
-                                      code: trip.booking,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            } else {
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Detail untuk penerbangan ini belum tersedia.',
-                                  ),
-                                ),
-                              );
-                            }
-                          },
-                        );
-                      },
+                      _AddButton(onTap: _addFlight),
+                    ],
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 6, 20, 0),
+                  child: Text(
+                    'Daftar kode booking kamu',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF64748B),
                     ),
-            ),
-          ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  child: Row(
+                    children: [
+                      _FilterChip(
+                        label: 'Akan Datang',
+                        selected: !showHistory,
+                        onTap: () => setState(() => showHistory = false),
+                      ),
+                      const SizedBox(width: 12),
+                      _FilterChip(
+                        label: 'Riwayat',
+                        selected: showHistory,
+                        onTap: () => setState(() => showHistory = true),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Expanded(
+                  child: trips.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'Belum ada penerbangan.',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding:
+                              const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                          itemCount: trips.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 18),
+                          itemBuilder: (context, index) {
+                            final booking = trips[index];
+                            return _TripCard(
+                              booking: booking,
+                              onTap: () => _openTrip(booking),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _AddButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _AddButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFDDEBFF),
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: const SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(Icons.add, color: blue, size: 26),
         ),
       ),
     );
@@ -214,11 +201,11 @@ class _FilterChip extends StatelessWidget {
 }
 
 class _TripCard extends StatelessWidget {
-  final _Trip trip;
+  final Booking booking;
   final VoidCallback onTap;
 
   const _TripCard({
-    required this.trip,
+    required this.booking,
     required this.onTap,
   });
 
@@ -251,7 +238,7 @@ class _TripCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          '${trip.airline} · ${trip.flightNumber}',
+                          '${booking.airline} · ${booking.flightNumber}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -261,7 +248,7 @@ class _TripCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      _StatusBadge(status: trip.status),
+                      _StatusBadge(status: booking.status),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -269,7 +256,7 @@ class _TripCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        trip.from,
+                        booking.fromCode,
                         style: const TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.bold,
@@ -277,7 +264,7 @@ class _TripCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        trip.to,
+                        booking.toCode,
                         style: const TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.bold,
@@ -291,7 +278,7 @@ class _TripCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        trip.date,
+                        booking.fullDateLabel,
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
@@ -299,7 +286,7 @@ class _TripCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Booking ${trip.booking}',
+                        'Booking ${booking.code}',
                         style: const TextStyle(
                           fontSize: 12.5,
                           color: Color(0xFF64748B),
@@ -318,7 +305,7 @@ class _TripCard extends StatelessWidget {
 }
 
 class _StatusBadge extends StatelessWidget {
-  final _TripStatus status;
+  final TripStatus status;
 
   const _StatusBadge({required this.status});
 
@@ -328,15 +315,15 @@ class _StatusBadge extends StatelessWidget {
     final String label;
 
     switch (status) {
-      case _TripStatus.checkInOpen:
+      case TripStatus.checkInOpen:
         background = const Color(0xFF9CF1C4);
         label = 'Check-in dibuka';
         break;
-      case _TripStatus.notOpen:
+      case TripStatus.notOpen:
         background = const Color(0xFFE3EAF4);
         label = 'Belum dibuka';
         break;
-      case _TripStatus.finished:
+      case TripStatus.finished:
         background = const Color(0xFFBBD3F5);
         label = 'Selesai';
         break;
