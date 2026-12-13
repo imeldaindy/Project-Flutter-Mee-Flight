@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
+import '../../models/auth_store.dart';
 import '../../models/user_profile.dart';
 import '../../widgets/main_button.dart';
 
@@ -16,6 +18,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
+
+  bool _loading = false;
+  String? _error;
 
   @override
   void initState() {
@@ -63,20 +68,37 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String? _validatePhone(String? value) {
     final text = value?.trim() ?? '';
     if (text.isEmpty) return null; // opsional
-    final valid = RegExp(r'^\+?[0-9]{9,15}$').hasMatch(text);
-    if (!valid) return 'Nomor HP harus 9 sampai 15 angka';
+    final valid = RegExp(r'^[0-9]{10,15}$').hasMatch(text);
+    if (!valid) return 'Nomor HP harus 10 sampai 15 angka';
     return null;
   }
 
-  void _save() {
+  Future<void> _save() async {
+    if (_loading) return;
+
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
-    userProfile.name = _nameController.text.trim();
-    userProfile.email = _emailController.text.trim();
-    userProfile.phone = _phoneController.text.trim();
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
 
-    Navigator.pop(context, true);
+    try {
+      await updateProfile(
+        name: _nameController.text.trim(),
+        email: _emailController.text.trim().toLowerCase(),
+        phone: _phoneController.text.trim(),
+      );
+
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   InputDecoration _decoration(String hint) {
@@ -232,9 +254,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-              child: MainButton(
-                text: 'Simpan Perubahan',
-                onPressed: _save,
+              child: Column(
+                children: [
+                  if (_error != null) ...[
+                    Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFFD32F2F),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  MainButton(
+                    text: _loading ? 'Menyimpan...' : 'Simpan Perubahan',
+                    onPressed: _save,
+                  ),
+                ],
               ),
             ),
           ],
