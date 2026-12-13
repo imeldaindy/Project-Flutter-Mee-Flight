@@ -4,6 +4,7 @@ import '../../models/booking.dart';
 import '../../models/booking_store.dart';
 import '../../models/next_booking.dart';
 import '../../models/notification_store.dart';
+import '../../models/user_profile.dart';
 import '../baggage/baggage_information_screen.dart';
 import '../boarding_pass/boarding_pass_screen.dart';
 import '../flights/add_flight_screen.dart';
@@ -131,9 +132,9 @@ class HomeDashboard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    'Halo, Traveler!',
-                    style: TextStyle(
+                  Text(
+                    'Halo, ${userProfile.name.trim().isEmpty ? 'Traveler' : userProfile.name.trim().split(RegExp(r'\s+')).first}!',
+                    style: const TextStyle(
                       fontSize: 27,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,

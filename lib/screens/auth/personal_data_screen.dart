@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
+import '../../models/auth_store.dart';
 import '../../widgets/main_button.dart';
 import '../../widgets/register_field.dart';
 import 'login_screen.dart';
 
 class PersonalDataScreen extends StatefulWidget {
-  const PersonalDataScreen({super.key});
+  final RegistrationData registration;
+
+  const PersonalDataScreen({super.key, required this.registration});
 
   @override
   State<PersonalDataScreen> createState() =>
@@ -16,11 +20,22 @@ class _PersonalDataScreenState
     extends State<PersonalDataScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  final nameController = TextEditingController();
+  late final TextEditingController nameController;
   final ktpController = TextEditingController();
   final birthController = TextEditingController();
   final nationalityController =
       TextEditingController(text: 'Indonesia');
+
+  DateTime? birthDate;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    nameController =
+        TextEditingController(text: widget.registration.name);
+  }
 
   @override
   void dispose() {
@@ -31,21 +46,68 @@ class _PersonalDataScreenState
     super.dispose();
   }
 
+  String _two(int value) => value.toString().padLeft(2, '0');
+
   Future<void> selectBirthDate() async {
     final date = await showDatePicker(
       context: context,
-      initialDate: DateTime(2000),
+      initialDate: birthDate ?? DateTime(2000),
       firstDate: DateTime(1920),
       lastDate: DateTime.now(),
     );
 
     if (date != null) {
       setState(() {
+        birthDate = date;
         birthController.text =
-            '${date.day.toString().padLeft(2, '0')} / '
-            '${date.month.toString().padLeft(2, '0')} / '
-            '${date.year}';
+            '${_two(date.day)} / ${_two(date.month)} / ${date.year}';
       });
+    }
+  }
+
+  Future<void> _submit() async {
+    if (_loading) return;
+    if (!_formKey.currentState!.validate()) return;
+
+    final date = birthDate;
+    if (date == null) return;
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      await registerAccount(
+        account: widget.registration,
+        idName: nameController.text.trim(),
+        idNumber: ktpController.text.trim(),
+        birthDate: '${date.year}-${_two(date.month)}-${_two(date.day)}',
+        nationality: nationalityController.text.trim(),
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Akun berhasil dibuat. Silakan masuk.'),
+        ),
+      );
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LoginScreen(
+            initialEmail: widget.registration.email,
+          ),
+        ),
+        (route) => route.isFirst,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -224,19 +286,24 @@ class _PersonalDataScreenState
                 ),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: MainButton(
-                    text: 'Lanjutkan',
-                    onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                        Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const LoginScreen(),
+                  child: Column(
+                    children: [
+                      if (_error != null) ...[
+                        Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFFD32F2F),
                           ),
-                          (route) => route.isFirst,
-                        );
-                      }
-                    },
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      MainButton(
+                        text: _loading ? 'Memproses...' : 'Lanjutkan',
+                        onPressed: _submit,
+                      ),
+                    ],
                   ),
                 ),
               ],

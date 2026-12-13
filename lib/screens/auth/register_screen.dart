@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
+import '../../models/auth_store.dart';
 import '../../widgets/main_button.dart';
 import '../../widgets/register_field.dart';
 import 'login_screen.dart';
@@ -22,6 +24,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final confirmPasswordController = TextEditingController();
 
   bool agreeToTerms = false;
+  bool _loading = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -33,7 +37,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void register() {
+  Future<void> register() async {
+    if (_loading) return;
     if (!_formKey.currentState!.validate()) return;
 
     if (!agreeToTerms) {
@@ -47,12 +52,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const PersonalDataScreen(),
-      ),
-    );
+    final email = emailController.text.trim().toLowerCase();
+    final phone = phoneController.text.trim();
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      await checkAccountAvailable(email: email, phone: phone);
+
+      if (!mounted) return;
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PersonalDataScreen(
+            registration: RegistrationData(
+              name: nameController.text.trim(),
+              email: email,
+              phone: phone,
+              password: passwordController.text,
+            ),
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -221,8 +252,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
               padding: const EdgeInsets.fromLTRB(36, 10, 36, 12),
               child: Column(
                 children: [
+                  if (_error != null) ...[
+                    Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFFD32F2F),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   MainButton(
-                    text: 'Daftar',
+                    text: _loading ? 'Memproses...' : 'Daftar',
                     onPressed: register,
                   ),
                   const SizedBox(height: 5),
