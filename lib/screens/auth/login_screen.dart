@@ -5,6 +5,7 @@ import '../../models/auth_store.dart';
 import '../../widgets/input_field.dart';
 import '../../widgets/main_button.dart';
 import '../home/home_screen.dart';
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -128,7 +129,16 @@ class _LoginScreenState extends State<LoginScreen> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ForgotPasswordScreen(
+                          initialEmail: emailController.text.trim(),
+                        ),
+                      ),
+                    );
+                  },
                   child: const Text(
                     'Lupa kata sandi?',
                     style: TextStyle(
