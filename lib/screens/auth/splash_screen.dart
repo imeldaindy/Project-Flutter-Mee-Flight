@@ -1,7 +1,8 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/app_colors.dart';
+import '../../models/auth_store.dart';
+import '../home/home_screen.dart';
 import 'welcome_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -15,17 +16,27 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
+    _start();
+  }
 
-    Timer(const Duration(milliseconds: 2500), () {
-      if (!mounted) return;
+  Future<void> _start() async {
+    // Splash tampil minimal 2,5 detik sambil mengecek sesi login.
+    final minimumDelay = Future.delayed(
+      const Duration(milliseconds: 2500),
+    );
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const WelcomeScreen(),
-        ),
-      );
-    });
+    final loggedIn = await restoreSession();
+    await minimumDelay;
+
+    if (!mounted) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            loggedIn ? const HomeScreen() : const WelcomeScreen(),
+      ),
+    );
   }
 
   @override
