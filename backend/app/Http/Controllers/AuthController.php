@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -87,6 +88,40 @@ class AuthController extends Controller
     {
         return response()->json([
             'user' => $this->userData($request->user()),
+        ]);
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $phone = trim((string) $request->input('phone'));
+
+        $request->merge([
+            'email' => strtolower(trim((string) $request->input('email'))),
+            'phone' => $phone === '' ? null : $phone,
+        ]);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+            'phone' => [
+                'nullable',
+                'digits_between:10,15',
+                Rule::unique('users', 'phone')->ignore($user->id),
+            ],
+        ], $this->messages(), $this->attributes());
+
+        $user->update($data);
+
+        return response()->json([
+            'message' => 'Profil berhasil diperbarui.',
+            'user' => $this->userData($user->fresh()),
         ]);
     }
 
