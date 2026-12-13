@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../core/api_client.dart';
 import 'user_profile.dart';
 
@@ -16,7 +18,9 @@ class RegistrationData {
   });
 }
 
-/// Token login (sementara di memori aplikasi).
+const String _tokenKey = 'auth_token';
+
+/// Token login. Disalin juga ke penyimpanan HP supaya bisa masuk otomatis.
 String? authToken;
 
 bool get isLoggedIn => authToken != null;
@@ -25,6 +29,22 @@ void _applyUser(Map<String, dynamic> user) {
   userProfile.name = (user['name'] ?? '').toString();
   userProfile.email = (user['email'] ?? '').toString();
   userProfile.phone = (user['phone'] ?? '').toString();
+}
+
+Future<void> _saveToken(String token) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_tokenKey, token);
+  } catch (_) {
+    // Gagal menyimpan tidak menghalangi masuk; hanya tidak otomatis.
+  }
+}
+
+Future<void> _clearToken() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
+  } catch (_) {}
 }
 
 /// Mengecek apakah email dan telepon masih tersedia.
@@ -69,7 +89,56 @@ Future<void> loginAccount({
     'password': password,
   });
 
-  authToken = data['token'] as String;
+  final token = data['token'] as String;
+  authToken = token;
+  _applyUser(data['user'] as Map<String, dynamic>);
+  await _saveToken(token);
+}
+
+/// Login otomatis: memakai token yang tersimpan di HP.
+/// Mengembalikan true kalau token masih berlaku.
+Future<bool> restoreSession() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_tokenKey);
+    if (saved == null || saved.isEmpty) return false;
+
+    final data = await ApiClient.get('/me', token: saved);
+
+    authToken = saved;
+    _applyUser(data['user'] as Map<String, dynamic>);
+    return true;
+  } on ApiException catch (e) {
+    // Token ditolak server (kedaluwarsa atau sudah dihapus): buang.
+    // Kalau hanya gagal terhubung, token dibiarkan untuk dicoba lagi nanti.
+    if (e.statusCode == 401) await _clearToken();
+    return false;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Menyimpan perubahan profil ke server.
+Future<void> updateProfile({
+  required String name,
+  required String email,
+  required String phone,
+}) async {
+  final token = authToken;
+  if (token == null) {
+    throw const ApiException('Sesi berakhir. Silakan masuk lagi.');
+  }
+
+  final data = await ApiClient.post(
+    '/profile',
+    {
+      'name': name,
+      'email': email,
+      'phone': phone,
+    },
+    token: token,
+  );
+
   _applyUser(data['user'] as Map<String, dynamic>);
 }
 
@@ -84,5 +153,6 @@ Future<void> logoutAccount() async {
     // Gagal menghubungi server tidak menahan pengguna untuk keluar.
   } finally {
     authToken = null;
+    await _clearToken();
   }
 }
