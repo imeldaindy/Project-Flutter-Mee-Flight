@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PaymentController;
 use Illuminate\Support\Facades\Route;
@@ -38,4 +39,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/payments', [PaymentController::class, 'index']);
     Route::post('/payments', [PaymentController::class, 'store']);
+
+    Route::get('/assistance-requests', [HelpController::class, 'assistanceIndex']);
+    Route::post('/assistance-requests', [HelpController::class, 'assistanceStore']);
+
+    Route::get('/complaints', [HelpController::class, 'complaintIndex']);
+    Route::post('/complaints', [HelpController::class, 'complaintStore']);
 });
