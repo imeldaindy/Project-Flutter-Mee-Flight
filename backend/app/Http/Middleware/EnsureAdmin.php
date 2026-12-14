@@ -13,6 +13,11 @@ class EnsureAdmin
         $user = $request->user();
 
         if (! $user || ! $user->is_admin) {
+            // Aplikasi mendapat 403, browser diarahkan ke halaman masuk.
+            if ($request->is('api/*')) {
+                return response()->json(['message' => 'Khusus petugas.'], 403);
+            }
+
             return redirect()->route('admin.login');
         }
 
