@@ -2,8 +2,19 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../models/notification_store.dart';
 
-class NotificationsScreen extends StatelessWidget {
+class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
+
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    loadServerNotifications();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,27 +61,36 @@ class NotificationsScreen extends StatelessWidget {
         child: ValueListenableBuilder<int>(
           valueListenable: notificationsChanged,
           builder: (context, _, __) {
-            if (notifications.isEmpty) {
-              return const Center(
-                child: Text(
-                  'Belum ada notifikasi.',
-                  style: TextStyle(color: Colors.grey),
-                ),
-              );
-            }
+            return RefreshIndicator(
+              onRefresh: loadServerNotifications,
+              child: notifications.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: const [
+                        SizedBox(height: 220),
+                        Center(
+                          child: Text(
+                            'Belum ada notifikasi.',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                      itemCount: notifications.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final item = notifications[index];
 
-            return ListView.separated(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              itemCount: notifications.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final item = notifications[index];
-
-                return _NotificationCard(
-                  item: item,
-                  onTap: () => markNotificationRead(item),
-                );
-              },
+                        return _NotificationCard(
+                          item: item,
+                          onTap: () => markNotificationRead(item),
+                        );
+                      },
+                    ),
             );
           },
         ),
