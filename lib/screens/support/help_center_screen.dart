@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
 import '../../models/help_center.dart';
 import '../../widgets/main_button.dart';
@@ -25,10 +26,30 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   // Jawaban "Apakah ini membantu?" per FAQ: true = Ya, false = Tidak.
   final Map<int, bool> feedback = {};
 
+  String? _ticketsError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTickets();
+  }
+
   @override
   void dispose() {
     searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadTickets() async {
+    try {
+      await loadComplaintTickets();
+
+      if (!mounted) return;
+      setState(() => _ticketsError = null);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _ticketsError = e.message);
+    }
   }
 
   List<int> get _visibleFaqs {
@@ -53,7 +74,10 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       MaterialPageRoute(builder: (_) => const ComplaintFormScreen()),
     );
 
-    if (mounted) setState(() {});
+    if (!mounted) return;
+
+    setState(() {});
+    _loadTickets();
   }
 
   @override
@@ -167,7 +191,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                         ),
                         const SizedBox(height: 14),
                       ],
-                    if (!searching && complaintTickets.isNotEmpty) ...[
+                    if (!searching &&
+                        (complaintTickets.isNotEmpty ||
+                            _ticketsError != null)) ...[
                       const SizedBox(height: 14),
                       const Text(
                         'Tiket Keluhan',
@@ -178,6 +204,24 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
+                      if (complaintTickets.isEmpty && _ticketsError != null)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _ticketsError!,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFFD32F2F),
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _loadTickets,
+                              child: const Text('Coba lagi'),
+                            ),
+                          ],
+                        ),
                       for (final ticket in complaintTickets) ...[
                         _TicketCard(ticket: ticket),
                         const SizedBox(height: 14),
@@ -352,6 +396,7 @@ class _TicketCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final processing = ticket.status == ComplaintStatus.processing;
+    final files = ticket.attachments.length;
 
     return Container(
       width: double.infinity,
@@ -381,7 +426,9 @@ class _TicketCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Dikirim ${ticket.dateLabel}',
+                  files > 0
+                      ? 'Dikirim ${ticket.dateLabel} · $files lampiran'
+                      : 'Dikirim ${ticket.dateLabel}',
                   style: const TextStyle(
                     fontSize: 13,
                     color: Color(0xFF64748B),

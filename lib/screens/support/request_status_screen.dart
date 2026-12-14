@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
 import '../../models/assistance_request.dart';
 import '../../widgets/main_button.dart';
@@ -19,6 +20,37 @@ class RequestStatusScreen extends StatefulWidget {
 class _RequestStatusScreenState extends State<RequestStatusScreen> {
   // 0 = Semua, 1 = Diproses, 2 = Selesai
   int filter = 0;
+
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      await loadAssistanceRequests();
+
+      if (!mounted) return;
+      setState(() => _error = null);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _retry() {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    _load();
+  }
 
   List<AssistanceRequest> get _filtered {
     return assistanceRequests.where((request) {
@@ -44,6 +76,56 @@ class _RequestStatusScreenState extends State<RequestStatusScreen> {
         ),
       );
     }
+  }
+
+  Widget _buildBody(List<AssistanceRequest> requests) {
+    if (_loading && assistanceRequests.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_error != null && assistanceRequests.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFFD32F2F),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: _retry,
+                child: const Text('Coba lagi'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (requests.isEmpty) {
+      return const Center(
+        child: Text(
+          'Belum ada permintaan.',
+          style: TextStyle(color: Colors.grey),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      itemCount: requests.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 16),
+      itemBuilder: (context, index) {
+        return _RequestCard(request: requests[index]);
+      },
+    );
   }
 
   @override
@@ -100,25 +182,7 @@ class _RequestStatusScreenState extends State<RequestStatusScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            Expanded(
-              child: requests.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'Belum ada permintaan.',
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                    )
-                  : ListView.separated(
-                      padding:
-                          const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                      itemCount: requests.length,
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(height: 16),
-                      itemBuilder: (context, index) {
-                        return _RequestCard(request: requests[index]);
-                      },
-                    ),
-            ),
+            Expanded(child: _buildBody(requests)),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
               child: MainButton(

@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
 import '../../models/help_center.dart';
 import '../../widgets/main_button.dart';
@@ -25,6 +26,8 @@ class _ComplaintFormScreenState extends State<ComplaintFormScreen> {
   final descriptionController = TextEditingController();
 
   final List<ComplaintAttachment> attachments = [];
+
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -57,9 +60,9 @@ class _ComplaintFormScreenState extends State<ComplaintFormScreen> {
   }
 
   void _showMessage(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _pickFiles() async {
@@ -119,20 +122,32 @@ class _ComplaintFormScreenState extends State<ComplaintFormScreen> {
     });
   }
 
-  void _send() {
+  Future<void> _send() async {
+    if (_sending) return;
     if (!_formKey.currentState!.validate()) return;
 
-    addComplaintTicket(
-      category: category,
-      title: titleController.text.trim(),
-      bookingCode: bookingController.text.trim(),
-      description: descriptionController.text.trim(),
-      attachments: attachments,
-    );
+    setState(() => _sending = true);
 
-    _showMessage('Keluhan terkirim.');
+    try {
+      await submitComplaintTicket(
+        category: category,
+        title: titleController.text.trim(),
+        bookingCode: bookingController.text.trim(),
+        description: descriptionController.text.trim(),
+        attachments: attachments,
+      );
 
-    Navigator.pop(context);
+      if (!mounted) return;
+
+      _showMessage('Keluhan terkirim.');
+
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _showMessage(e.message);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -266,7 +281,7 @@ class _ComplaintFormScreenState extends State<ComplaintFormScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
               child: MainButton(
-                text: 'Kirim Permintaan',
+                text: _sending ? 'Mengirim...' : 'Kirim Permintaan',
                 onPressed: _send,
               ),
             ),

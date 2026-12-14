@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
 import '../../models/assistance_request.dart';
 import '../../widgets/main_button.dart';
@@ -18,6 +19,7 @@ class _RequestAssistanceScreenState
   final _formKey = GlobalKey<FormState>();
 
   int selectedType = 0;
+  bool _sending = false;
 
   final locationController = TextEditingController(
     text: 'Terminal 2, Pintu Keberangkatan',
@@ -31,25 +33,40 @@ class _RequestAssistanceScreenState
     super.dispose();
   }
 
-  void _send() {
+  Future<void> _send() async {
+    if (_sending) return;
     if (!_formKey.currentState!.validate()) return;
 
-    addAssistanceRequest(
-      type: assistanceTypes[selectedType],
-      location: locationController.text.trim(),
-      note: noteController.text.trim(),
-    );
+    setState(() => _sending = true);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Permintaan bantuan terkirim.')),
-    );
+    try {
+      await submitAssistanceRequest(
+        type: assistanceTypes[selectedType],
+        location: locationController.text.trim(),
+        note: noteController.text.trim(),
+      );
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const RequestStatusScreen(),
-      ),
-    );
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Permintaan bantuan terkirim.')),
+      );
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const RequestStatusScreen(),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -223,7 +240,7 @@ class _RequestAssistanceScreenState
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
               child: MainButton(
-                text: 'Kirim Permintaan',
+                text: _sending ? 'Mengirim...' : 'Kirim Permintaan',
                 onPressed: _send,
               ),
             ),
