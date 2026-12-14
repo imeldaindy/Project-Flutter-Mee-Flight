@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -15,6 +16,21 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// File yang diunggah lewat [ApiClient.postMultipart].
+class ApiFile {
+  final String name;
+  final Uint8List bytes;
+
+  /// Nama kolom di server. "attachments[]" artinya larik "attachments".
+  final String field;
+
+  const ApiFile({
+    required this.name,
+    required this.bytes,
+    this.field = 'attachments[]',
+  });
+}
+
 class ApiClient {
   static Future<Map<String, dynamic>> get(String path, {String? token}) {
     return _send('GET', path, null, token);
@@ -26,6 +42,51 @@ class ApiClient {
     String? token,
   }) {
     return _send('POST', path, body, token);
+  }
+
+  /// Mengirim formulir beserta file (multipart).
+  static Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required Map<String, String> fields,
+    required List<ApiFile> files,
+    String? token,
+  }) async {
+    final uri = Uri.parse('$apiBaseUrl$path');
+
+    final request = http.MultipartRequest('POST', uri);
+    request.headers['Accept'] = 'application/json';
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
+
+    request.fields.addAll(fields);
+
+    for (final file in files) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          file.field,
+          file.bytes,
+          filename: file.name,
+        ),
+      );
+    }
+
+    http.Response response;
+
+    try {
+      final streamed =
+          await request.send().timeout(const Duration(seconds: 60));
+      response = await http.Response.fromStream(streamed);
+    } on TimeoutException {
+      throw const ApiException(
+        'Server tidak merespons. Coba lagi sebentar.',
+      );
+    } catch (_) {
+      throw const ApiException(
+        'Tidak dapat terhubung ke server. '
+        'Pastikan backend berjalan (php artisan serve).',
+      );
+    }
+
+    return _handle(response);
   }
 
   static Future<Map<String, dynamic>> _send(
@@ -65,6 +126,10 @@ class ApiClient {
       );
     }
 
+    return _handle(response);
+  }
+
+  static Map<String, dynamic> _handle(http.Response response) {
     Map<String, dynamic> data = {};
 
     try {
