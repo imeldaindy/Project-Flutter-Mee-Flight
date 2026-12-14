@@ -4,6 +4,7 @@ import '../../core/app_colors.dart';
 import '../../models/assistance_request.dart';
 import '../../models/auth_store.dart';
 import '../../models/booking_store.dart';
+import '../../models/notification_store.dart';
 import '../../models/help_center.dart';
 import '../../models/user_profile.dart';
 import '../auth/welcome_screen.dart';
@@ -68,6 +69,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (confirmed == true) {
       await logoutAccount();
       clearBookings();
+      clearNotifications();
       clearAssistanceRequests();
       clearComplaintTickets();
     }

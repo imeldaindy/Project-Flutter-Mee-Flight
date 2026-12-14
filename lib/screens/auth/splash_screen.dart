@@ -4,6 +4,7 @@ import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
 import '../../models/auth_store.dart';
 import '../../models/booking_store.dart';
+import '../../models/notification_store.dart';
 import '../home/home_screen.dart';
 import 'welcome_screen.dart';
 
@@ -29,12 +30,14 @@ class _SplashScreenState extends State<SplashScreen> {
 
     final loggedIn = await restoreSession();
 
-    if (loggedIn) {
+        if (loggedIn) {
       try {
         await loadBookings();
       } on ApiException {
         // Daftar penerbangan kosong dulu; dimuat ulang saat masuk lagi.
       }
+
+      await loadServerNotifications();
     }
 
     await minimumDelay;
