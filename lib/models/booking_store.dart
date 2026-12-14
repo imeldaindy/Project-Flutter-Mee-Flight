@@ -23,6 +23,16 @@ String _requireToken() {
   return token;
 }
 
+int _requireBookingId(Booking booking) {
+  final id = booking.id;
+
+  if (id == null) {
+    throw const ApiException('Pemesanan ini belum tersimpan di server.');
+  }
+
+  return id;
+}
+
 Future<List<Booking>> _fetchBookings(String token) async {
   final data = await ApiClient.get('/bookings', token: token);
   final list = data['bookings'] as List<dynamic>? ?? [];
@@ -177,11 +187,7 @@ Future<Passenger> addPassengerToBooking(
   Passenger draft,
 ) async {
   final token = _requireToken();
-  final bookingId = booking.id;
-
-  if (bookingId == null) {
-    throw const ApiException('Pemesanan ini belum tersimpan di server.');
-  }
+  final bookingId = _requireBookingId(booking);
 
   final data = await ApiClient.post(
     '/bookings/$bookingId/passengers',
@@ -232,4 +238,69 @@ Future<void> updatePassengerData(
   passenger.idNumber = idNumber;
   passenger.birthDate = birthDate;
   bookingsChanged.value++;
+}
+
+/// Isi kiriman kursi dan bagasi untuk penumpang yang dipilih.
+Map<String, dynamic> _seatingPayload(Booking booking) {
+  return {
+    'passengers': [
+      for (final passenger in booking.selectedPassengers)
+        {
+          'id': passenger.id,
+          'seat': passenger.seat,
+          'extra_baggage_kg': passenger.extraBaggageKg,
+        },
+    ],
+  };
+}
+
+/// Mengambil kursi terisi terbaru untuk penerbangan ini dari server.
+Future<void> refreshOccupiedSeats(Booking booking) async {
+  final token = _requireToken();
+  final bookingId = _requireBookingId(booking);
+
+  final data = await ApiClient.get(
+    '/bookings/$bookingId/seats',
+    token: token,
+  );
+
+  booking.occupiedSeats = (data['occupied_seats'] as List<dynamic>? ?? [])
+      .map((seat) => seat.toString())
+      .toSet();
+}
+
+/// Mengecek ke server apakah kursi pilihan masih tersedia (belum disimpan).
+Future<void> verifySeats(Booking booking) async {
+  final token = _requireToken();
+  final bookingId = _requireBookingId(booking);
+
+  await ApiClient.post(
+    '/bookings/$bookingId/seats/check',
+    _seatingPayload(booking),
+    token: token,
+  );
+}
+
+/// Menyimpan kursi, bagasi tambahan, dan status check-in ke server.
+Future<void> submitCheckIn(Booking booking) async {
+  final token = _requireToken();
+  final bookingId = _requireBookingId(booking);
+
+  await ApiClient.post(
+    '/bookings/$bookingId/checkin',
+    _seatingPayload(booking),
+    token: token,
+  );
+
+  for (final passenger in booking.selectedPassengers) {
+    passenger.checkedIn = true;
+  }
+  bookingsChanged.value++;
+
+  addNotification(
+    title: 'Check-in berhasil',
+    message:
+        'Check-in ${booking.flightNumber} ${booking.fromCode} → ${booking.toCode} selesai. Boarding pass sudah siap.',
+    type: NotificationType.flight,
+  );
 }

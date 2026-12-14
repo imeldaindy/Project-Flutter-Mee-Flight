@@ -39,6 +39,7 @@ class Passenger {
   String? seat;
   bool selected;
   int extraBaggageKg;
+  bool checkedIn;
 
   Passenger({
     this.id,
@@ -51,9 +52,12 @@ class Passenger {
     this.seat,
     this.selected = true,
     this.extraBaggageKg = 0,
+    this.checkedIn = false,
   });
 
   factory Passenger.fromJson(Map<String, dynamic> json) {
+    final seat = (json['seat'] ?? '').toString().trim();
+
     return Passenger(
       id: json['id'] as int?,
       name: (json['name'] ?? '').toString(),
@@ -62,6 +66,9 @@ class Passenger {
       idType: (json['id_type'] ?? 'KTP').toString(),
       idNumber: (json['id_number'] ?? '').toString(),
       birthDate: birthDateFromApi(json['birth_date']?.toString()),
+      seat: seat.isEmpty ? null : seat,
+      extraBaggageKg: (json['extra_baggage_kg'] as num?)?.toInt() ?? 0,
+      checkedIn: json['checked_in'] == true || json['checked_in'] == 1,
     );
   }
 
@@ -121,8 +128,10 @@ class Booking {
   final String boardingTime;
   final String boardingGroup;
   final List<Passenger> passengers;
-  final Set<String> occupiedSeats;
   final int freeBaggageKg;
+
+  /// Kursi yang sudah terisi (dari server, bisa diperbarui).
+  Set<String> occupiedSeats;
 
   Booking({
     this.id,
@@ -216,8 +225,9 @@ class Booking {
       boardingTime: json['boarding_time'].toString(),
       boardingGroup: orDash(json['boarding_group']),
       passengers: passengerList,
-      // Sementara sama untuk semua penerbangan; dipindah ke server di tahap 4.
-      occupiedSeats: const {'1E', '2D', '4B', '5A', '5F', '6E', '7D'},
+      occupiedSeats: (json['occupied_seats'] as List<dynamic>? ?? [])
+          .map((seat) => seat.toString())
+          .toSet(),
     );
   }
 
@@ -276,7 +286,7 @@ class Booking {
         ),
         Passenger(name: 'Zahroni Zafiansyah'),
       ],
-      occupiedSeats: const {
+      occupiedSeats: {
         '1E',
         '2D',
         '4B',
