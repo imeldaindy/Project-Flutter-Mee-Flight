@@ -246,6 +246,13 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
                           label: 'Penerbangan',
                           value: receipt.flightLabel,
                         ),
+                        if (receipt.flightDate.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          _ReceiptRow(
+                            label: 'Tanggal penerbangan',
+                            value: receipt.flightDate,
+                          ),
+                        ],
                         const SizedBox(height: 10),
                         _ReceiptRow(
                           label: 'Kode booking',

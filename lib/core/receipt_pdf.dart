@@ -174,6 +174,8 @@ Future<Uint8List> buildReceiptPdf(PaymentReceipt receipt) async {
                     ],
                   ),
                   row('Penerbangan', receipt.flightLabel),
+                  if (receipt.flightDate.isNotEmpty)
+                    row('Tanggal penerbangan', receipt.flightDate),
                   row('Kode booking', receipt.bookingCode),
                 ],
               ),
