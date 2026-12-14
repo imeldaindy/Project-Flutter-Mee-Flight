@@ -1,8 +1,35 @@
+import '../core/date_text.dart';
 import '../core/pricing.dart';
+import 'airline.dart';
 
 enum TripStatus { checkInOpen, notOpen, finished }
 
+/// "2000-01-31" (server) -> "31 / 01 / 2000" (tampilan).
+String birthDateFromApi(String? value) {
+  final text = (value ?? '').trim();
+  if (text.isEmpty) return '';
+
+  final parts = text.split('-');
+  if (parts.length != 3) return text;
+
+  return '${parts[2]} / ${parts[1]} / ${parts[0]}';
+}
+
+/// "31 / 01 / 2000" (tampilan) -> "2000-01-31" (server).
+String birthDateToApi(String value) {
+  final text = value.trim();
+  if (text.isEmpty) return '';
+
+  if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text)) return text;
+
+  final parts = text.split('/').map((part) => part.trim()).toList();
+  if (parts.length != 3) return text;
+
+  return '${parts[2]}-${parts[1].padLeft(2, '0')}-${parts[0].padLeft(2, '0')}';
+}
+
 class Passenger {
+  final int? id;
   final String name;
   final String category;
   final bool isPrimary;
@@ -14,6 +41,7 @@ class Passenger {
   int extraBaggageKg;
 
   Passenger({
+    this.id,
     required this.name,
     this.category = 'Dewasa',
     this.isPrimary = false,
@@ -24,6 +52,18 @@ class Passenger {
     this.selected = true,
     this.extraBaggageKg = 0,
   });
+
+  factory Passenger.fromJson(Map<String, dynamic> json) {
+    return Passenger(
+      id: json['id'] as int?,
+      name: (json['name'] ?? '').toString(),
+      category: (json['category'] ?? 'Dewasa').toString(),
+      isPrimary: json['is_primary'] == true || json['is_primary'] == 1,
+      idType: (json['id_type'] ?? 'KTP').toString(),
+      idNumber: (json['id_number'] ?? '').toString(),
+      birthDate: birthDateFromApi(json['birth_date']?.toString()),
+    );
+  }
 
   bool get isComplete =>
       idNumber.trim().isNotEmpty && birthDate.trim().isNotEmpty;
@@ -43,7 +83,19 @@ class Passenger {
   }
 }
 
+/// Check-in dibuka 24 jam sebelum berangkat; setelah berangkat selesai.
+TripStatus _statusFor(DateTime departure) {
+  final now = DateTime.now();
+
+  if (!now.isBefore(departure)) return TripStatus.finished;
+  if (departure.difference(now) <= const Duration(hours: 24)) {
+    return TripStatus.checkInOpen;
+  }
+  return TripStatus.notOpen;
+}
+
 class Booking {
+  final int? id;
   final String code;
   final String airline;
   final String airlineLogo;
@@ -73,6 +125,7 @@ class Booking {
   final int freeBaggageKg;
 
   Booking({
+    this.id,
     required this.code,
     required this.airline,
     required this.airlineLogo,
@@ -101,6 +154,72 @@ class Booking {
     this.occupiedSeats = const {},
     this.freeBaggageKg = 20,
   });
+
+  /// Membuat Booking dari data server. Status dihitung dari tanggal
+  /// dan jam berangkat saat data diterima.
+  factory Booking.fromJson(Map<String, dynamic> json) {
+    final date = DateTime.parse(json['flight_date'].toString());
+    final departTime = json['depart_time'].toString();
+    final timeParts = departTime.split(':');
+
+    final departure = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      int.tryParse(timeParts[0]) ?? 0,
+      timeParts.length > 1 ? (int.tryParse(timeParts[1]) ?? 0) : 0,
+    );
+
+    final airlineName = json['airline'].toString();
+    String logo = '';
+    for (final item in airlines) {
+      if (item.name == airlineName) {
+        logo = item.logo;
+        break;
+      }
+    }
+
+    // Data yang belum diumumkan ditampilkan sebagai "-".
+    String orDash(dynamic value) {
+      final text = (value ?? '').toString().trim();
+      return text.isEmpty ? '-' : text;
+    }
+
+    final passengerList = (json['passengers'] as List<dynamic>? ?? [])
+        .map((item) => Passenger.fromJson(item as Map<String, dynamic>))
+        .toList();
+
+    return Booking(
+      id: json['id'] as int?,
+      code: json['code'].toString(),
+      airline: airlineName,
+      airlineLogo: logo,
+      flightNumber: json['flight_number'].toString(),
+      aircraft: orDash(json['aircraft']),
+      status: _statusFor(departure),
+      fromCode: json['from_code'].toString(),
+      fromName: json['from_name'].toString(),
+      fromCity: json['from_city'].toString(),
+      toCode: json['to_code'].toString(),
+      toName: json['to_name'].toString(),
+      toCity: json['to_city'].toString(),
+      dateLabel: formatShortDateId(date),
+      year: date.year,
+      departTime: departTime,
+      arriveTime: json['arrive_time'].toString(),
+      duration: json['duration'].toString(),
+      routeType: 'Langsung',
+      travelClass: (json['travel_class'] ?? 'Economy').toString(),
+      baggage: '${json['baggage_kg'] ?? 20} kg / orang',
+      terminal: orDash(json['terminal']),
+      gate: orDash(json['gate']),
+      boardingTime: json['boarding_time'].toString(),
+      boardingGroup: orDash(json['boarding_group']),
+      passengers: passengerList,
+      // Sementara sama untuk semua penerbangan; dipindah ke server di tahap 4.
+      occupiedSeats: const {'1E', '2D', '4B', '5A', '5F', '6E', '7D'},
+    );
+  }
 
   /// Contoh: "12 Nov 2026" (atau "12 Nov" kalau tahun tidak diisi).
   String get fullDateLabel => year == null ? dateLabel : '$dateLabel $year';
