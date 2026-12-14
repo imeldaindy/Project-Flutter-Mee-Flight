@@ -428,7 +428,9 @@ class _FlightDetailScreenState extends State<FlightDetailScreen> {
     final passenger = booking.passengers[index];
     final seatText = passenger.seat == null
         ? 'Kursi belum dipilih'
-        : 'Kursi ${passenger.seat}';
+        : passenger.checkedIn
+            ? 'Kursi ${passenger.seat} · Sudah check-in'
+            : 'Kursi ${passenger.seat}';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),

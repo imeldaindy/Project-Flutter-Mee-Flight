@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
 import '../../models/booking.dart';
+import '../../models/booking_store.dart';
 import '../../widgets/checkin_stepper.dart';
 import '../../widgets/main_button.dart';
 import 'baggage_selection_screen.dart';
@@ -27,6 +29,34 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
   late final List<Passenger> passengers = booking.selectedPassengers;
 
   int activeIndex = 0;
+  bool _checking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshSeats();
+  }
+
+  /// Mengambil kursi terisi terbaru dari server. Kalau kursi pilihan
+  /// ternyata sudah diambil orang lain, pilihannya dilepas.
+  Future<void> _refreshSeats() async {
+    try {
+      await refreshOccupiedSeats(booking);
+
+      if (!mounted) return;
+
+      setState(() {
+        for (final passenger in passengers) {
+          final seat = passenger.seat;
+          if (seat != null && booking.occupiedSeats.contains(seat)) {
+            passenger.seat = null;
+          }
+        }
+      });
+    } on ApiException {
+      // Gagal terhubung: tetap pakai data kursi terakhir.
+    }
+  }
 
   String _firstName(Passenger passenger) {
     return passenger.name.trim().split(RegExp(r'\s+')).first;
@@ -81,7 +111,9 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
     });
   }
 
-  void _next() {
+  Future<void> _next() async {
+    if (_checking) return;
+
     final missing =
         passengers.where((passenger) => passenger.seat == null).toList();
 
@@ -90,12 +122,26 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       return;
     }
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => BaggageSelectionScreen(booking: booking),
-      ),
-    );
+    setState(() => _checking = true);
+
+    try {
+      await verifySeats(booking);
+
+      if (!mounted) return;
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => BaggageSelectionScreen(booking: booking),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _showMessage(e.message);
+      _refreshSeats();
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
   }
 
   String get _summary {
@@ -231,7 +277,9 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                   ),
                   const SizedBox(height: 8),
                   MainButton(
-                    text: 'Lanjut ke Bagasi',
+                    text: _checking
+                        ? 'Memeriksa kursi...'
+                        : 'Lanjut ke Bagasi',
                     onPressed: _next,
                   ),
                 ],

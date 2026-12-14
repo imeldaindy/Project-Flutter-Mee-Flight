@@ -1,17 +1,162 @@
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
 import '../../models/booking.dart';
+import '../../models/booking_store.dart';
 import '../../widgets/main_button.dart';
 import '../boarding_pass/boarding_pass_screen.dart';
 import '../home/home_screen.dart';
 
-class CheckInSuccessScreen extends StatelessWidget {
+class CheckInSuccessScreen extends StatefulWidget {
   final Booking booking;
 
   const CheckInSuccessScreen({super.key, required this.booking});
 
   @override
+  State<CheckInSuccessScreen> createState() =>
+      _CheckInSuccessScreenState();
+}
+
+class _CheckInSuccessScreenState extends State<CheckInSuccessScreen> {
+  Booking get booking => widget.booking;
+
+  bool _saving = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _run();
+  }
+
+  Future<void> _run() async {
+    try {
+      await submitCheckIn(booking);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _error = e.message;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _retry() {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    _run();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_saving) return _buildSaving();
+    if (_error != null) return _buildError();
+    return _buildSuccess(context);
+  }
+
+  Widget _buildSaving() {
+    return const PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: blue),
+              SizedBox(height: 20),
+              Text(
+                'Menyimpan check-in...',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildError() {
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+            child: Column(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 120,
+                        height: 120,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFFADEDE),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Color(0xFFE53935),
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      const Text(
+                        'Check-in belum tersimpan',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: navy,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        _error ?? '',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFFD32F2F),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                MainButton(text: 'Coba Lagi', onPressed: _retry),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: blue,
+                      side: const BorderSide(color: blue),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: const Text(
+                      'Kembali',
+                      style: TextStyle(fontSize: 17),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSuccess(BuildContext context) {
     final passengers = booking.selectedPassengers;
     final seats = passengers
         .where((passenger) => passenger.seat != null)
