@@ -6,7 +6,7 @@ import '../../models/next_booking.dart';
 import '../../models/notification_store.dart';
 import '../../models/user_profile.dart';
 import '../baggage/baggage_information_screen.dart';
-import '../boarding_pass/boarding_pass_screen.dart';
+import '../boarding_pass/open_boarding_pass.dart';
 import '../flights/add_flight_screen.dart';
 import '../flights/airline_selection_screen.dart';
 import '../flights/flight_detail_screen.dart';
@@ -19,6 +19,17 @@ import 'widgets/service_card.dart';
 
 class HomeDashboard extends StatelessWidget {
   const HomeDashboard({super.key});
+
+  /// Nama depan akun, atau "Traveler" kalau nama belum ada.
+  String get _firstName {
+    final parts = userProfile.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+
+    return parts.isEmpty ? 'Traveler' : parts.first;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,8 +66,7 @@ class HomeDashboard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
                         'Selamat Pagi',
@@ -133,7 +143,9 @@ class HomeDashboard extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Halo, ${userProfile.name.trim().isEmpty ? 'Traveler' : userProfile.name.trim().split(RegExp(r'\s+')).first}!',
+                    'Halo, $_firstName!',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 27,
                       fontWeight: FontWeight.bold,
@@ -224,8 +236,7 @@ class HomeDashboard extends StatelessWidget {
                               title: 'Boarding Pass',
                               subtitle: 'E-ticket kamu',
                               accent: orange,
-                              onTap: () =>
-                                  open(const BoardingPassScreen()),
+                              onTap: () => openBoardingPass(context),
                             ),
                           ),
                           const SizedBox(width: 14),
