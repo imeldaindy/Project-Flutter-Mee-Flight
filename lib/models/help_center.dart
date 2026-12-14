@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
+import '../core/api_client.dart';
 import '../core/date_text.dart';
+import 'auth_store.dart';
 import 'notification_store.dart';
 
 enum ComplaintStatus { processing, done }
@@ -42,8 +44,7 @@ const List<String> complaintCategories = [
   'Lainnya',
 ];
 
-/// File lampiran keluhan. Isinya disimpan sebagai byte di memori
-/// (belum diunggah ke server).
+/// File yang dipilih di formulir sebelum diunggah (isinya dalam byte).
 class ComplaintAttachment {
   final String name;
   final Uint8List bytes;
@@ -60,7 +61,26 @@ class ComplaintAttachment {
   }
 }
 
+/// Keterangan lampiran yang sudah tersimpan di server.
+class ComplaintAttachmentInfo {
+  final String name;
+  final int sizeBytes;
+
+  const ComplaintAttachmentInfo({
+    required this.name,
+    required this.sizeBytes,
+  });
+
+  factory ComplaintAttachmentInfo.fromJson(Map<String, dynamic> json) {
+    return ComplaintAttachmentInfo(
+      name: json['name'].toString(),
+      sizeBytes: (json['size'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 class ComplaintTicket {
+  final int? id;
   final String code;
   final String title;
   final String category;
@@ -68,9 +88,10 @@ class ComplaintTicket {
   final String description;
   final String dateLabel;
   final ComplaintStatus status;
-  final List<ComplaintAttachment> attachments;
+  final List<ComplaintAttachmentInfo> attachments;
 
   const ComplaintTicket({
+    this.id,
     required this.code,
     required this.title,
     required this.category,
@@ -80,50 +101,103 @@ class ComplaintTicket {
     this.description = '',
     this.attachments = const [],
   });
+
+  factory ComplaintTicket.fromJson(Map<String, dynamic> json) {
+    final created = DateTime.parse(json['created_at'].toString())
+        .toUtc()
+        .add(const Duration(hours: 7));
+
+    final files = (json['attachments'] as List<dynamic>? ?? [])
+        .map(
+          (item) => ComplaintAttachmentInfo.fromJson(
+            item as Map<String, dynamic>,
+          ),
+        )
+        .toList();
+
+    return ComplaintTicket(
+      id: json['id'] as int?,
+      code: json['code'].toString(),
+      title: json['title'].toString(),
+      category: json['category'].toString(),
+      bookingCode: (json['booking_code'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      dateLabel: formatShortDateId(created),
+      status: json['status'] == 'done'
+          ? ComplaintStatus.done
+          : ComplaintStatus.processing,
+      attachments: files,
+    );
+  }
 }
 
-/// Daftar tiket keluhan (sementara di memori aplikasi).
-/// Yang terbaru ada di paling atas. Data awal sesuai desain.
-final List<ComplaintTicket> complaintTickets = [
-  const ComplaintTicket(
-    code: 'HC-0021',
-    title: 'Bagasi terlambat',
-    category: 'Bagasi',
-    dateLabel: '10 Nov',
-    status: ComplaintStatus.processing,
-  ),
-];
+/// Daftar tiket keluhan milik akun yang sedang masuk (dari server).
+/// Yang terbaru ada di paling atas.
+final List<ComplaintTicket> complaintTickets = [];
 
-int _lastTicketNumber = 21;
+String _requireToken() {
+  final token = authToken;
 
-void addComplaintTicket({
+  if (token == null) {
+    throw const ApiException('Sesi berakhir. Silakan masuk lagi.');
+  }
+
+  return token;
+}
+
+/// Mengambil daftar tiket dari server.
+Future<void> loadComplaintTickets() async {
+  final data = await ApiClient.get('/complaints', token: _requireToken());
+  final list = data['tickets'] as List<dynamic>? ?? [];
+
+  complaintTickets
+    ..clear()
+    ..addAll(
+      list.map(
+        (item) => ComplaintTicket.fromJson(item as Map<String, dynamic>),
+      ),
+    );
+}
+
+/// Mengirim keluhan baru beserta lampirannya ke server.
+Future<ComplaintTicket> submitComplaintTicket({
   required String category,
   required String title,
   String bookingCode = '',
   String description = '',
   List<ComplaintAttachment> attachments = const [],
-}) {
-  _lastTicketNumber++;
-
-  final code = 'HC-${_lastTicketNumber.toString().padLeft(4, '0')}';
-
-  complaintTickets.insert(
-    0,
-    ComplaintTicket(
-      code: code,
-      title: title,
-      category: category,
-      bookingCode: bookingCode,
-      description: description,
-      dateLabel: formatShortDateId(DateTime.now()),
-      status: ComplaintStatus.processing,
-      attachments: List.unmodifiable(attachments),
-    ),
+}) async {
+  final data = await ApiClient.postMultipart(
+    '/complaints',
+    fields: {
+      'category': category,
+      'title': title,
+      'booking_code': bookingCode,
+      'description': description,
+    },
+    files: [
+      for (final file in attachments)
+        ApiFile(name: file.name, bytes: file.bytes),
+    ],
+    token: _requireToken(),
   );
+
+  final ticket = ComplaintTicket.fromJson(
+    data['ticket'] as Map<String, dynamic>,
+  );
+
+  complaintTickets.insert(0, ticket);
 
   addNotification(
     title: 'Keluhan diterima',
-    message: '#$code $title sedang diproses.',
+    message: '#${ticket.code} $title sedang diproses.',
     type: NotificationType.complaint,
   );
+
+  return ticket;
+}
+
+/// Mengosongkan daftar saat keluar dari akun.
+void clearComplaintTickets() {
+  complaintTickets.clear();
 }
