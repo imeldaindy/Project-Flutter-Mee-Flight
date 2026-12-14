@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_colors.dart';
 import '../../models/auth_store.dart';
+import '../../models/booking_store.dart';
 import '../../models/user_profile.dart';
 import '../auth/welcome_screen.dart';
 import '../flights/flight_history_screen.dart';
@@ -64,6 +65,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (confirmed == true) {
       await logoutAccount();
+      clearBookings();
     }
 
     if (confirmed == true && mounted) {
