@@ -5,6 +5,7 @@ import '../../core/app_colors.dart';
 import '../../models/auth_store.dart';
 import '../../models/booking_store.dart';
 import '../../models/notification_store.dart';
+import '../admin/role_gate.dart';
 import '../home/home_screen.dart';
 import 'welcome_screen.dart';
 
@@ -30,7 +31,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
     final loggedIn = await restoreSession();
 
-        if (loggedIn) {
+    if (loggedIn) {
       try {
         await loadBookings();
       } on ApiException {
@@ -47,8 +48,9 @@ class _SplashScreenState extends State<SplashScreen> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            loggedIn ? const HomeScreen() : const WelcomeScreen(),
+        builder: (_) => loggedIn
+            ? const RoleGate(child: HomeScreen())
+            : const WelcomeScreen(),
       ),
     );
   }
