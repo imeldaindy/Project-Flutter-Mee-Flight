@@ -1,75 +1,61 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/api_client.dart';
+import 'auth_store.dart';
 import 'booking.dart';
 import 'notification_store.dart';
 
-/// Daftar pemesanan milik pengguna (sementara di memori aplikasi).
-/// Yang terbaru ada di paling atas. Nanti diganti data dari API.
-final List<Booking> myBookings = [
-  Booking.sample(code: 'MF7K2P'),
-  Booking(
-    code: 'QX81LD',
-    airline: 'Batik Air',
-    airlineLogo: 'assets/images/logo/batik_air.png',
-    flightNumber: 'ID 6512',
-    aircraft: '-',
-    status: TripStatus.notOpen,
-    fromCode: 'SUB',
-    fromName: 'Juanda',
-    fromCity: 'Surabaya',
-    toCode: 'CGK',
-    toName: 'Soekarno-Hatta',
-    toCity: 'Jakarta',
-    dateLabel: '02 Nov',
-    year: 2026,
-    departTime: '08:15',
-    arriveTime: '09:45',
-    duration: '1j 30m',
-    routeType: 'Langsung',
-    travelClass: 'Economy',
-    baggage: '20 kg / orang',
-    terminal: '-',
-    gate: '-',
-    boardingTime: '07:35',
-    boardingGroup: '-',
-    passengers: [
-      Passenger(name: 'Geo Rasendria', isPrimary: true),
-    ],
-  ),
-  Booking(
-    code: 'RT55ZA',
-    airline: 'Lion Air',
-    airlineLogo: 'assets/images/logo/lion_air.png',
-    flightNumber: 'JT 592',
-    aircraft: '-',
-    status: TripStatus.finished,
-    fromCode: 'SUB',
-    fromName: 'Juanda',
-    fromCity: 'Surabaya',
-    toCode: 'CGK',
-    toName: 'Soekarno-Hatta',
-    toCity: 'Jakarta',
-    dateLabel: '25 Okt',
-    year: 2026,
-    departTime: '14:20',
-    arriveTime: '15:50',
-    duration: '1j 30m',
-    routeType: 'Langsung',
-    travelClass: 'Economy',
-    baggage: '20 kg / orang',
-    terminal: '-',
-    gate: '-',
-    boardingTime: '13:40',
-    boardingGroup: '-',
-    passengers: [
-      Passenger(name: 'Geo Rasendria', isPrimary: true),
-    ],
-  ),
-];
+/// Daftar pemesanan milik pengguna yang sedang masuk (dari server).
+/// Yang terbaru ada di paling atas.
+final List<Booking> myBookings = [];
 
 /// Dinaikkan setiap kali daftar berubah, supaya layar yang menampilkan
 /// daftar (misalnya Penerbangan Saya) ikut diperbarui.
 final ValueNotifier<int> bookingsChanged = ValueNotifier<int>(0);
+
+String _requireToken() {
+  final token = authToken;
+
+  if (token == null) {
+    throw const ApiException('Sesi berakhir. Silakan masuk lagi.');
+  }
+
+  return token;
+}
+
+Future<List<Booking>> _fetchBookings(String token) async {
+  final data = await ApiClient.get('/bookings', token: token);
+  final list = data['bookings'] as List<dynamic>? ?? [];
+
+  return list
+      .map((item) => Booking.fromJson(item as Map<String, dynamic>))
+      .toList();
+}
+
+/// Mengambil daftar pemesanan dari server. Akun yang belum punya
+/// pemesanan otomatis mendapat contoh.
+Future<void> loadBookings() async {
+  final token = authToken;
+  if (token == null) return;
+
+  var items = await _fetchBookings(token);
+
+  if (items.isEmpty) {
+    await ApiClient.post('/bookings/sample', {}, token: token);
+    items = await _fetchBookings(token);
+  }
+
+  myBookings
+    ..clear()
+    ..addAll(items);
+  bookingsChanged.value++;
+}
+
+/// Mengosongkan daftar saat keluar dari akun.
+void clearBookings() {
+  myBookings.clear();
+  bookingsChanged.value++;
+}
 
 /// Kata terakhir dari nama lengkap, misalnya "Geo Rasendria" -> "Rasendria".
 String lastNameOf(String fullName) {
@@ -116,7 +102,41 @@ bool bookingExists({required String airline, required String code}) {
   );
 }
 
-void addBooking(Booking booking) {
+String _two(int value) => value.toString().padLeft(2, '0');
+
+/// Menyimpan penerbangan baru ke server, lalu menambahkannya ke daftar.
+/// [draft] berisi data dari formulir; yang dikembalikan adalah data dari server.
+Future<Booking> addBooking(
+  Booking draft, {
+  required DateTime departure,
+}) async {
+  final token = _requireToken();
+
+  final data = await ApiClient.post(
+    '/bookings',
+    {
+      'airline': draft.airline,
+      'code': draft.code,
+      'flight_number': draft.flightNumber,
+      'from_code': draft.fromCode,
+      'from_name': draft.fromName,
+      'from_city': draft.fromCity,
+      'to_code': draft.toCode,
+      'to_name': draft.toName,
+      'to_city': draft.toCity,
+      'flight_date':
+          '${departure.year}-${_two(departure.month)}-${_two(departure.day)}',
+      'depart_time': draft.departTime,
+      'arrive_time': draft.arriveTime,
+      'duration': draft.duration,
+      'boarding_time': draft.boardingTime,
+      'passenger_name': draft.passengers.first.name,
+    },
+    token: token,
+  );
+
+  final booking = Booking.fromJson(data['booking'] as Map<String, dynamic>);
+
   myBookings.insert(0, booking);
   bookingsChanged.value++;
 
@@ -147,4 +167,69 @@ void addBooking(Booking booking) {
       );
       break;
   }
+
+  return booking;
+}
+
+/// Menyimpan penumpang baru ke server dan menambahkannya ke pemesanan.
+Future<Passenger> addPassengerToBooking(
+  Booking booking,
+  Passenger draft,
+) async {
+  final token = _requireToken();
+  final bookingId = booking.id;
+
+  if (bookingId == null) {
+    throw const ApiException('Pemesanan ini belum tersimpan di server.');
+  }
+
+  final data = await ApiClient.post(
+    '/bookings/$bookingId/passengers',
+    {
+      'name': draft.name,
+      'category': draft.category,
+      'id_type': draft.idType,
+      'id_number': draft.idNumber,
+      'birth_date': birthDateToApi(draft.birthDate),
+    },
+    token: token,
+  );
+
+  final passenger =
+      Passenger.fromJson(data['passenger'] as Map<String, dynamic>);
+
+  booking.passengers.add(passenger);
+  bookingsChanged.value++;
+
+  return passenger;
+}
+
+/// Menyimpan kelengkapan data penumpang (jenis, nomor identitas, tanggal lahir).
+Future<void> updatePassengerData(
+  Passenger passenger, {
+  required String idType,
+  required String idNumber,
+  required String birthDate,
+}) async {
+  final token = _requireToken();
+  final passengerId = passenger.id;
+
+  if (passengerId == null) {
+    throw const ApiException('Penumpang ini belum tersimpan di server.');
+  }
+
+  await ApiClient.post(
+    '/passengers/$passengerId',
+    {
+      'id_type': idType,
+      'id_number': idNumber,
+      'birth_date': birthDateToApi(birthDate),
+    },
+    token: token,
+  );
+
+  passenger.idType = idType;
+  passenger.idNumber = idNumber;
+  passenger.birthDate = birthDate;
+  bookingsChanged.value++;
 }
