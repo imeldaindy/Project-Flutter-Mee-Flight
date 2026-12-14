@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
 import '../../core/pricing.dart';
 import '../../models/booking.dart';
-import '../../models/payment.dart';
+import '../../models/payment_store.dart';
 import '../../widgets/checkin_stepper.dart';
 import '../../widgets/main_button.dart';
 import 'payment_success_screen.dart';
@@ -30,6 +31,7 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
 
   int remaining = _totalSeconds;
   Timer? timer;
+  bool _paying = false;
 
   @override
   void initState() {
@@ -72,18 +74,36 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
     return '$minutes:$seconds';
   }
 
-  void _pay() {
-    timer?.cancel();
+  Future<void> _pay() async {
+    if (_paying) return;
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => PaymentSuccessScreen(
-          booking: booking,
-          receipt: PaymentReceipt.fromBooking(booking),
+    setState(() => _paying = true);
+
+    try {
+      final receipt = await createPayment(booking);
+
+      if (!mounted) return;
+
+      timer?.cancel();
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PaymentSuccessScreen(
+            booking: booking,
+            receipt: receipt,
+          ),
         ),
-      ),
-    );
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _paying = false);
+    }
   }
 
   @override
@@ -284,7 +304,7 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
               child: MainButton(
-                text: 'Bayar $total',
+                text: _paying ? 'Memproses...' : 'Bayar $total',
                 onPressed: _pay,
               ),
             ),
