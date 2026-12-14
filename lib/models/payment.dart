@@ -1,3 +1,4 @@
+import '../core/date_text.dart';
 import 'booking.dart';
 
 class PaymentReceipt {
@@ -12,6 +13,9 @@ class PaymentReceipt {
   final String flightLabel;
   final String bookingCode;
 
+  /// Contoh: "12 Nov 2026". Kosong kalau tidak diketahui.
+  final String flightDate;
+
   const PaymentReceipt({
     required this.transactionId,
     required this.method,
@@ -23,9 +27,37 @@ class PaymentReceipt {
     required this.passengerNames,
     required this.flightLabel,
     required this.bookingCode,
+    this.flightDate = '',
   });
 
   String get itemLabel => 'Bagasi tambahan $extraKg kg';
+
+  /// Membuat struk dari data server.
+  factory PaymentReceipt.fromJson(Map<String, dynamic> json) {
+    // Waktu dari server berzona +07:00. Dikonversi supaya jam di struk
+    // selalu waktu WIB, apa pun zona waktu perangkatnya.
+    final paid = DateTime.parse(json['paid_at'].toString())
+        .toUtc()
+        .add(const Duration(hours: 7));
+
+    final flight = DateTime.parse(json['flight_date'].toString());
+
+    return PaymentReceipt(
+      transactionId: json['transaction_id'].toString(),
+      method: json['method'].toString(),
+      paidAt: paid,
+      extraKg: (json['extra_kg'] as num).toInt(),
+      baggageAmount: (json['baggage_amount'] as num).toInt(),
+      serviceFee: (json['service_fee'] as num).toInt(),
+      total: (json['total'] as num).toInt(),
+      passengerNames: (json['passenger_names'] as List<dynamic>? ?? [])
+          .map((name) => name.toString())
+          .toList(),
+      flightLabel: json['flight_label'].toString(),
+      bookingCode: json['booking_code'].toString(),
+      flightDate: '${formatShortDateId(flight)} ${flight.year}',
+    );
+  }
 
   factory PaymentReceipt.fromBooking(
     Booking booking, {
@@ -49,6 +81,7 @@ class PaymentReceipt {
       flightLabel:
           '${booking.flightNumber} · ${booking.fromCode}-${booking.toCode}',
       bookingCode: booking.code,
+      flightDate: booking.fullDateLabel,
     );
   }
 }
