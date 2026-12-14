@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_colors.dart';
+import '../../models/assistance_request.dart';
 import '../../models/auth_store.dart';
 import '../../models/booking_store.dart';
+import '../../models/help_center.dart';
 import '../../models/user_profile.dart';
 import '../auth/welcome_screen.dart';
 import '../flights/flight_history_screen.dart';
@@ -66,6 +68,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (confirmed == true) {
       await logoutAccount();
       clearBookings();
+      clearAssistanceRequests();
+      clearComplaintTickets();
     }
 
     if (confirmed == true && mounted) {
@@ -194,7 +198,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     title: 'Riwayat Bantuan',
                     subtitle: 'Permintaan bantuan bandara',
-                    onTap: () => _open(RequestStatusScreen()),
+                    onTap: () => _open(const RequestStatusScreen()),
                   ),
                   const SizedBox(height: 8),
                   _MenuTile(
