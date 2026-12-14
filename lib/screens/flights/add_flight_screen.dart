@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
 import '../../core/date_text.dart';
 import '../../models/airline.dart';
@@ -37,6 +38,7 @@ class _AddFlightScreenState extends State<AddFlightScreen> {
   final nameController = TextEditingController();
 
   String? formError;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -175,7 +177,9 @@ class _AddFlightScreenState extends State<AddFlightScreen> {
     return TripStatus.notOpen;
   }
 
-  void _save() {
+  Future<void> _save() async {
+    if (_saving) return;
+
     final formOk = _formKey.currentState!.validate();
 
     final d = date;
@@ -248,13 +252,27 @@ class _AddFlightScreenState extends State<AddFlightScreen> {
       ],
     );
 
-    addBooking(booking);
+    setState(() {
+      formError = null;
+      _saving = true;
+    });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Penerbangan ditambahkan.')),
-    );
+    try {
+      final saved = await addBooking(booking, departure: departure);
 
-    Navigator.pop(context, booking);
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Penerbangan ditambahkan.')),
+      );
+
+      Navigator.pop(context, saved);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => formError = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -448,7 +466,7 @@ class _AddFlightScreenState extends State<AddFlightScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
               child: MainButton(
-                text: 'Simpan Penerbangan',
+                text: _saving ? 'Menyimpan...' : 'Simpan Penerbangan',
                 onPressed: _save,
               ),
             ),

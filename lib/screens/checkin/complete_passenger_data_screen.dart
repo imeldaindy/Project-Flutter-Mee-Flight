@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
 import '../../core/passenger_rules.dart';
 import '../../models/booking.dart';
+import '../../models/booking_store.dart';
 import '../../widgets/checkin_stepper.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/dropdown_field.dart';
@@ -31,6 +33,9 @@ class _CompletePassengerDataScreenState
   late final TextEditingController idNumberController;
   late final TextEditingController birthController;
 
+  bool _saving = false;
+  String? _error;
+
   Booking get booking => widget.booking;
   Passenger get passenger => widget.passenger;
 
@@ -53,14 +58,32 @@ class _CompletePassengerDataScreenState
     super.dispose();
   }
 
-  void save() {
+  Future<void> save() async {
+    if (_saving) return;
     if (!_formKey.currentState!.validate()) return;
 
-    passenger.idType = idType;
-    passenger.idNumber = idNumberController.text.trim();
-    passenger.birthDate = birthController.text.trim();
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
 
-    Navigator.pop(context, true);
+    try {
+      await updatePassengerData(
+        passenger,
+        idType: idType,
+        idNumber: idNumberController.text.trim(),
+        birthDate: birthController.text.trim(),
+      );
+
+      if (!mounted) return;
+
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -145,9 +168,24 @@ class _CompletePassengerDataScreenState
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-              child: MainButton(
-                text: 'Simpan & Lanjut',
-                onPressed: save,
+              child: Column(
+                children: [
+                  if (_error != null) ...[
+                    Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFFD32F2F),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  MainButton(
+                    text: _saving ? 'Menyimpan...' : 'Simpan & Lanjut',
+                    onPressed: save,
+                  ),
+                ],
               ),
             ),
           ],

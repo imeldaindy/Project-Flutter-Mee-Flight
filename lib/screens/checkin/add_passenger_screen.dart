@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
 import '../../core/passenger_rules.dart';
 import '../../models/booking.dart';
+import '../../models/booking_store.dart';
 import '../../widgets/date_field.dart';
 import '../../widgets/dropdown_field.dart';
 import '../../widgets/main_button.dart';
@@ -27,6 +29,9 @@ class _AddPassengerScreenState extends State<AddPassengerScreen> {
   final idNumberController = TextEditingController();
   final birthController = TextEditingController();
 
+  bool _saving = false;
+  String? _error;
+
   @override
   void dispose() {
     nameController.dispose();
@@ -35,20 +40,36 @@ class _AddPassengerScreenState extends State<AddPassengerScreen> {
     super.dispose();
   }
 
-  void save() {
+  Future<void> save() async {
+    if (_saving) return;
     if (!_formKey.currentState!.validate()) return;
 
-    widget.booking.passengers.add(
-      Passenger(
-        name: nameController.text.trim(),
-        category: category,
-        idType: idType,
-        idNumber: idNumberController.text.trim(),
-        birthDate: birthController.text.trim(),
-      ),
-    );
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
 
-    Navigator.pop(context, true);
+    try {
+      await addPassengerToBooking(
+        widget.booking,
+        Passenger(
+          name: nameController.text.trim(),
+          category: category,
+          idType: idType,
+          idNumber: idNumberController.text.trim(),
+          birthDate: birthController.text.trim(),
+        ),
+      );
+
+      if (!mounted) return;
+
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -143,9 +164,24 @@ class _AddPassengerScreenState extends State<AddPassengerScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-              child: MainButton(
-                text: 'Simpan',
-                onPressed: save,
+              child: Column(
+                children: [
+                  if (_error != null) ...[
+                    Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFFD32F2F),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  MainButton(
+                    text: _saving ? 'Menyimpan...' : 'Simpan',
+                    onPressed: save,
+                  ),
+                ],
               ),
             ),
           ],
