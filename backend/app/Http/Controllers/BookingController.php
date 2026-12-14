@@ -8,10 +8,15 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
+    /** Kursi yang selalu terisi (simulasi penumpang lain). */
+    private const BASE_OCCUPIED = ['1E', '2D', '4B', '5A', '5F', '6E', '7D'];
+
     public function index(Request $request): JsonResponse
     {
         $bookings = Booking::with('passengers')
@@ -172,9 +177,128 @@ class BookingController extends Controller
         ]);
     }
 
+    /**
+     * Kursi yang sudah terisi untuk penerbangan ini (tidak termasuk
+     * kursi penumpang di pemesanan ini sendiri).
+     */
+    public function seats(Request $request, Booking $booking): JsonResponse
+    {
+        $this->authorizeBooking($request, $booking);
+
+        return response()->json([
+            'occupied_seats' => $this->occupiedSeats($booking),
+        ]);
+    }
+
+    /**
+     * Mengecek kursi pilihan tanpa menyimpan.
+     */
+    public function checkSeats(Request $request, Booking $booking): JsonResponse
+    {
+        $this->authorizeBooking($request, $booking);
+
+        $this->validateSeating($request, $booking);
+
+        return response()->json(['message' => 'Kursi tersedia.']);
+    }
+
+    /**
+     * Menyimpan kursi, bagasi tambahan, dan status check-in penumpang.
+     */
+    public function checkIn(Request $request, Booking $booking): JsonResponse
+    {
+        $this->authorizeBooking($request, $booking);
+
+        [$items, $passengers] = $this->validateSeating($request, $booking);
+
+        DB::transaction(function () use ($items, $passengers) {
+            foreach ($items as $item) {
+                $passenger = $passengers[(int) $item['id']];
+
+                $passenger->update([
+                    'seat' => $item['seat'],
+                    'extra_baggage_kg' => (int) ($item['extra_baggage_kg'] ?? 0),
+                    'checked_in_at' => $passenger->checked_in_at ?? now(),
+                ]);
+            }
+        });
+
+        return response()->json([
+            'booking' => $this->bookingData($booking->load('passengers')),
+        ]);
+    }
+
     private function authorizeBooking(Request $request, Booking $booking): void
     {
         abort_unless($booking->user_id === $request->user()->id, 404);
+    }
+
+    /**
+     * Daftar kursi terisi: kursi dasar ditambah kursi penumpang lain
+     * di penerbangan yang sama (maskapai, nomor penerbangan, tanggal).
+     */
+    private function occupiedSeats(Booking $booking): array
+    {
+        $taken = Passenger::query()
+            ->whereNotNull('seat')
+            ->whereHas('booking', function ($query) use ($booking) {
+                $query->where('airline', $booking->airline)
+                    ->where('flight_number', $booking->flight_number)
+                    ->whereDate('flight_date', $booking->flight_date->format('Y-m-d'))
+                    ->where('id', '!=', $booking->id);
+            })
+            ->pluck('seat')
+            ->all();
+
+        return array_values(array_unique(array_merge(self::BASE_OCCUPIED, $taken)));
+    }
+
+    /**
+     * Memvalidasi pilihan kursi. Mengembalikan [daftar item, penumpang by id].
+     */
+    private function validateSeating(Request $request, Booking $booking): array
+    {
+        $data = $request->validate([
+            'passengers' => ['required', 'array', 'min:1'],
+            'passengers.*.id' => ['required', 'integer'],
+            'passengers.*.seat' => ['required', 'regex:/^[1-7][A-F]$/'],
+            'passengers.*.extra_baggage_kg' => ['nullable', 'integer', 'in:0,5,10,15'],
+        ], $this->messages(), $this->attributes());
+
+        $items = collect($data['passengers']);
+
+        $seats = $items->pluck('seat');
+
+        if ($seats->unique()->count() !== $seats->count()) {
+            throw ValidationException::withMessages([
+                'passengers' => ['Dua penumpang tidak boleh memilih kursi yang sama.'],
+            ]);
+        }
+
+        $ids = $items->pluck('id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+
+        $passengers = $booking->passengers()
+            ->whereIn('id', $ids)
+            ->get()
+            ->keyBy('id');
+
+        if ($passengers->count() !== count($ids)) {
+            throw ValidationException::withMessages([
+                'passengers' => ['Penumpang tidak ditemukan pada pemesanan ini.'],
+            ]);
+        }
+
+        $occupied = $this->occupiedSeats($booking);
+
+        foreach ($items as $item) {
+            if (in_array($item['seat'], $occupied, true)) {
+                throw ValidationException::withMessages([
+                    'passengers' => ["Kursi {$item['seat']} sudah terisi. Pilih kursi lain."],
+                ]);
+            }
+        }
+
+        return [$items, $passengers];
     }
 
     private function schedule(Carbon $departure): array
@@ -234,6 +358,7 @@ class BookingController extends Controller
             'boarding_group' => $booking->boarding_group,
             'travel_class' => $booking->travel_class,
             'baggage_kg' => $booking->baggage_kg,
+            'occupied_seats' => $this->occupiedSeats($booking),
             'passengers' => $booking->passengers
                 ->map(fn (Passenger $passenger) => $this->passengerData($passenger))
                 ->values(),
@@ -250,6 +375,9 @@ class BookingController extends Controller
             'id_type' => $passenger->id_type,
             'id_number' => $passenger->id_number,
             'birth_date' => $passenger->birth_date?->format('Y-m-d'),
+            'seat' => $passenger->seat,
+            'extra_baggage_kg' => (int) $passenger->extra_baggage_kg,
+            'checked_in' => $passenger->checked_in_at !== null,
         ];
     }
 
@@ -260,11 +388,18 @@ class BookingController extends Controller
             'string' => ':attribute tidak valid.',
             'max' => ':attribute terlalu panjang.',
             'size' => ':attribute tidak valid.',
+            'integer' => ':attribute tidak valid.',
+            'array' => ':attribute tidak valid.',
+            'in' => ':attribute tidak valid.',
             'date_format' => 'Format :attribute tidak valid.',
             'code.regex' => 'Kode booking terdiri dari 5 sampai 8 huruf atau angka.',
             'code.unique' => 'Kode booking ini sudah terdaftar untuk maskapai tersebut.',
             'to_code.different' => 'Bandara asal dan tujuan tidak boleh sama.',
             'birth_date.before_or_equal' => 'Tanggal lahir tidak boleh di masa depan.',
+            'passengers.min' => 'Pilih minimal satu penumpang.',
+            'passengers.*.seat.required' => 'Kursi wajib dipilih.',
+            'passengers.*.seat.regex' => 'Kursi tidak valid.',
+            'passengers.*.extra_baggage_kg.in' => 'Jumlah bagasi tambahan tidak valid.',
         ];
     }
 
@@ -291,6 +426,10 @@ class BookingController extends Controller
             'id_type' => 'Jenis identitas',
             'id_number' => 'Nomor identitas',
             'birth_date' => 'Tanggal lahir',
+            'passengers' => 'Data penumpang',
+            'passengers.*.id' => 'Penumpang',
+            'passengers.*.seat' => 'Kursi',
+            'passengers.*.extra_baggage_kg' => 'Bagasi tambahan',
         ];
     }
 }
