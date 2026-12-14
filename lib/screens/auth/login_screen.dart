@@ -6,6 +6,7 @@ import '../../models/booking_store.dart';
 import '../../models/notification_store.dart';
 import '../../widgets/input_field.dart';
 import '../../widgets/main_button.dart';
+import '../admin/role_gate.dart';
 import '../home/home_screen.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
@@ -69,7 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await loginAccount(email: email, password: password);
 
-       try {
+      try {
         await loadBookings();
       } on ApiException {
         // Daftar penerbangan kosong dulu; dimuat ulang saat masuk lagi.
@@ -81,7 +82,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(
+          builder: (_) => const RoleGate(child: HomeScreen()),
+        ),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
