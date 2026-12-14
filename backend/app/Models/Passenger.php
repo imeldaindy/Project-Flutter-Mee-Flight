@@ -15,6 +15,9 @@ class Passenger extends Model
         'id_type',
         'id_number',
         'birth_date',
+        'seat',
+        'extra_baggage_kg',
+        'checked_in_at',
     ];
 
     protected function casts(): array
@@ -22,6 +25,8 @@ class Passenger extends Model
         return [
             'is_primary' => 'boolean',
             'birth_date' => 'date',
+            'extra_baggage_kg' => 'integer',
+            'checked_in_at' => 'datetime',
         ];
     }
 
