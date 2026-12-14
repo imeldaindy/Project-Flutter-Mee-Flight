@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminApiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\HelpController;
@@ -50,4 +51,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read']);
+
+    Route::middleware('admin')->prefix('admin')->group(function () {
+        Route::get('/me', [AdminApiController::class, 'me']);
+        Route::get('/data', [AdminApiController::class, 'data']);
+        Route::post('/assistance/{assistanceRequest}/done', [AdminApiController::class, 'assistanceDone']);
+        Route::post('/complaints/{complaintTicket}/done', [AdminApiController::class, 'complaintDone']);
+        Route::post('/flights/{booking}', [AdminApiController::class, 'flightUpdate']);
+        Route::get('/attachments/{attachment}', [AdminApiController::class, 'attachment']);
+    });
 });
