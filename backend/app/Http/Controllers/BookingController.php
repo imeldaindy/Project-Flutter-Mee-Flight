@@ -24,6 +24,11 @@ class BookingController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        // Penerbangan lama yang terminal/gate-nya masih kosong ikut diisi.
+        foreach ($bookings as $booking) {
+            $this->ensureFlightInfo($booking);
+        }
+
         return response()->json([
             'bookings' => $bookings
                 ->map(fn (Booking $booking) => $this->bookingData($booking))
@@ -234,6 +239,43 @@ class BookingController extends Controller
     }
 
     /**
+     * Mengisi terminal, gate, dan grup boarding yang masih kosong.
+     * Ini simulasi (bukan data bandara): nilainya dihitung dari maskapai,
+     * nomor penerbangan, dan tanggal, jadi penerbangan yang sama selalu
+     * mendapat nilai yang sama.
+     */
+    private function ensureFlightInfo(Booking $booking): void
+    {
+        if ($booking->terminal && $booking->gate && $booking->boarding_group) {
+            return;
+        }
+
+        $seed = crc32(implode('|', [
+            $booking->airline,
+            $booking->flight_number,
+            $booking->flight_date->format('Y-m-d'),
+        ]));
+
+        $terminals = ['1', '2', '3'];
+        $gateLetters = ['A', 'B', 'C', 'D'];
+        $groups = ['A', 'B', 'C'];
+
+        if (! $booking->terminal) {
+            $booking->terminal = $terminals[$seed % 3];
+        }
+
+        if (! $booking->gate) {
+            $booking->gate = $gateLetters[($seed >> 3) % 4] . (1 + (($seed >> 5) % 12));
+        }
+
+        if (! $booking->boarding_group) {
+            $booking->boarding_group = $groups[($seed >> 9) % 3];
+        }
+
+        $booking->save();
+    }
+
+    /**
      * Daftar kursi terisi: kursi dasar ditambah kursi penumpang lain
      * di penerbangan yang sama (maskapai, nomor penerbangan, tanggal).
      */
@@ -315,6 +357,8 @@ class BookingController extends Controller
     private function createBooking(User $user, array $attributes, string $passengerName): Booking
     {
         $booking = Booking::create($attributes + ['user_id' => $user->id]);
+
+        $this->ensureFlightInfo($booking);
 
         // Kalau penumpang utama adalah pemilik akun, pakai data identitas akunnya.
         $ownerName = (string) ($user->id_name ?: $user->name);
