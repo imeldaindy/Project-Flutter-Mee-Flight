@@ -30,4 +30,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/bookings/sample', [BookingController::class, 'sample']);
     Route::post('/bookings/{booking}/passengers', [BookingController::class, 'addPassenger']);
     Route::post('/passengers/{passenger}', [BookingController::class, 'updatePassenger']);
+
+    Route::get('/bookings/{booking}/seats', [BookingController::class, 'seats']);
+    Route::post('/bookings/{booking}/seats/check', [BookingController::class, 'checkSeats']);
+    Route::post('/bookings/{booking}/checkin', [BookingController::class, 'checkIn']);
 });
