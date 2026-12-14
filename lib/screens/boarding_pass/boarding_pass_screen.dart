@@ -83,7 +83,13 @@ class _BoardingPassScreenState extends State<BoardingPassScreen> {
   @override
   Widget build(BuildContext context) {
     final booking = widget.booking;
-    final passengers = booking?.selectedPassengers ?? <Passenger>[];
+
+    // Tiket hanya untuk penumpang yang sudah check-in.
+    final passengers = booking == null
+        ? <Passenger>[]
+        : booking.passengers
+            .where((passenger) => passenger.checkedIn)
+            .toList();
 
     if (booking == null || passengers.isEmpty) {
       return const SimplePage(
