@@ -656,13 +656,8 @@ class _AttachmentStrip extends StatelessWidget {
   String _url(Map<String, dynamic> file) =>
       '$_apiBase/admin/attachments/${file['id']}';
 
-  bool _isImage(Map<String, dynamic> file) {
-    final mime = '${file['mime'] ?? ''}'.toLowerCase();
-    final name = '${file['name'] ?? ''}'.toLowerCase();
-
-    return mime.startsWith('image/') ||
-        RegExp(r'\.(jpe?g|png|gif|webp|bmp)$').hasMatch(name);
-  }
+  bool _isImage(Map<String, dynamic> file) =>
+      '${file['mime'] ?? ''}'.startsWith('image/');
 
   void _open(BuildContext context, Map<String, dynamic> file) {
     showDialog(
@@ -757,7 +752,7 @@ class _AttachmentStrip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.insert_drive_file, color: Color(0xFFE5484D)),
+          const Icon(Icons.picture_as_pdf, color: Color(0xFFE5484D)),
           const SizedBox(width: 8),
           Flexible(
             child: Column(
