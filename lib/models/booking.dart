@@ -108,7 +108,10 @@ class Booking {
   final String airlineLogo;
   final String flightNumber;
   final String aircraft;
-  final TripStatus status;
+
+  /// Status berdasarkan waktu saja. Pakai [status] untuk tampilan.
+  final TripStatus _timeStatus;
+
   final String fromCode;
   final String fromName;
   final String fromCity;
@@ -140,7 +143,7 @@ class Booking {
     required this.airlineLogo,
     required this.flightNumber,
     required this.aircraft,
-    required this.status,
+    required TripStatus status,
     required this.fromCode,
     required this.fromName,
     required this.fromCity,
@@ -162,7 +165,16 @@ class Booking {
     this.year,
     this.occupiedSeats = const {},
     this.freeBaggageKg = 20,
-  });
+  }) : _timeStatus = status;
+
+  /// True kalau semua penumpang di pemesanan ini sudah check-in.
+  bool get allCheckedIn =>
+      passengers.isNotEmpty &&
+      passengers.every((passenger) => passenger.checkedIn);
+
+  /// Sudah check-in semua = Selesai. Selain itu mengikuti waktu berangkat.
+  TripStatus get status =>
+      allCheckedIn ? TripStatus.finished : _timeStatus;
 
   /// Membuat Booking dari data server. Status dihitung dari tanggal
   /// dan jam berangkat saat data diterima.
