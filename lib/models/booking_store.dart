@@ -42,22 +42,18 @@ Future<List<Booking>> _fetchBookings(String token) async {
       .toList();
 }
 
-/// Mengambil daftar pemesanan dari server. Akun yang belum punya
-/// pemesanan otomatis mendapat contoh.
+/// Mengambil daftar pemesanan dari server. Akun baru dimulai kosong.
 Future<void> loadBookings() async {
   final token = authToken;
   if (token == null) return;
 
-  var items = await _fetchBookings(token);
+  // Kosongkan dulu supaya data akun sebelumnya tidak ikut tampil.
+  myBookings.clear();
+  bookingsChanged.value++;
 
-  if (items.isEmpty) {
-    await ApiClient.post('/bookings/sample', {}, token: token);
-    items = await _fetchBookings(token);
-  }
+  final items = await _fetchBookings(token);
 
-  myBookings
-    ..clear()
-    ..addAll(items);
+  myBookings.addAll(items);
   bookingsChanged.value++;
 }
 
