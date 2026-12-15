@@ -31,7 +31,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/bookings', [BookingController::class, 'index']);
     Route::post('/bookings', [BookingController::class, 'store']);
-    Route::post('/bookings/sample', [BookingController::class, 'sample']);
     Route::post('/bookings/{booking}/passengers', [BookingController::class, 'addPassenger']);
     Route::post('/passengers/{passenger}', [BookingController::class, 'updatePassenger']);
 
