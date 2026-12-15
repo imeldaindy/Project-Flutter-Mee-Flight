@@ -23,7 +23,8 @@ class _MyFlightsScreenState extends State<MyFlightsScreen> {
   }
 
   void _openTrip(Booking booking) {
-    if (booking.status == TripStatus.checkInOpen) {
+    // Penerbangan yang sudah check-in tetap bisa dibuka untuk dilihat.
+    if (booking.status == TripStatus.checkInOpen || booking.allCheckedIn) {
       Navigator.push(
         context,
         MaterialPageRoute(
