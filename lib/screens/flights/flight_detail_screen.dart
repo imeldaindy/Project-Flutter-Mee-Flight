@@ -105,11 +105,13 @@ class _FlightDetailScreenState extends State<FlightDetailScreen> {
                             i < booking.passengers.length;
                             i++)
                           _buildPassengerTile(i),
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(10, 4, 10, 0),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
                           child: Text(
-                            'Check-in dibuka 24 jam hingga 60 menit sebelum keberangkatan.',
-                            style: TextStyle(
+                            booking.allCheckedIn
+                                ? 'Semua penumpang sudah check-in.'
+                                : 'Check-in dibuka 24 jam hingga 60 menit sebelum keberangkatan.',
+                            style: const TextStyle(
                               fontSize: 13,
                               color: Color(0xFF64748B),
                             ),
@@ -126,32 +128,56 @@ class _FlightDetailScreenState extends State<FlightDetailScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-              child: MainButton(
-                text: 'Check-in $selectedCount Penumpang',
-                onPressed: () {
-                  if (selectedCount == 0) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Pilih minimal satu penumpang.',
-                        ),
-                      ),
-                    );
-                    return;
-                  }
+              child: booking.allCheckedIn
+                  ? _buildDoneButton()
+                  : MainButton(
+                      text: 'Check-in $selectedCount Penumpang',
+                      onPressed: () {
+                        if (selectedCount == 0) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Pilih minimal satu penumpang.',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
 
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          PassengerListScreen(booking: booking),
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                PassengerListScreen(booking: booking),
+                          ),
+                        ).then((_) => setState(() {}));
+                      },
                     ),
-                  ).then((_) => setState(() {}));
-                },
-              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Tombol nonaktif setelah semua penumpang check-in.
+  Widget _buildDoneButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 54,
+      child: ElevatedButton(
+        onPressed: null,
+        style: ElevatedButton.styleFrom(
+          disabledBackgroundColor: const Color(0xFFCBD5E1),
+          disabledForegroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: const Text(
+          'Check-in Selesai',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
       ),
     );
   }
@@ -447,11 +473,14 @@ class _FlightDetailScreenState extends State<FlightDetailScreen> {
             height: 28,
             child: Checkbox(
               value: passenger.selected,
-              onChanged: (value) {
-                setState(() {
-                  passenger.selected = value ?? false;
-                });
-              },
+              // Penumpang yang sudah check-in tidak bisa diubah lagi.
+              onChanged: passenger.checkedIn
+                  ? null
+                  : (value) {
+                      setState(() {
+                        passenger.selected = value ?? false;
+                      });
+                    },
               activeColor: blue,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               shape: RoundedRectangleBorder(
