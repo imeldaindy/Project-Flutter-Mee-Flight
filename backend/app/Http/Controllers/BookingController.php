@@ -17,6 +17,16 @@ class BookingController extends Controller
     /** Kursi yang selalu terisi (simulasi penumpang lain). */
     private const BASE_OCCUPIED = ['1E', '2D', '4B', '5A', '5F', '6E', '7D'];
 
+    /** Pesawat simulasi per maskapai (dipilih konsisten dari nomor penerbangan). */
+    private const FLEET = [
+        'Garuda Indonesia' => ['Boeing 737-800', 'Airbus A330-300', 'Boeing 737 MAX 8'],
+        'Lion Air' => ['Boeing 737-800', 'Boeing 737-900ER'],
+        'Batik Air' => ['Airbus A320-200', 'Airbus A320neo', 'Boeing 737-800'],
+        'Citilink' => ['Airbus A320-200', 'Airbus A320neo'],
+    ];
+
+    private const DEFAULT_FLEET = ['Airbus A320-200', 'Boeing 737-800'];
+
     public function index(Request $request): JsonResponse
     {
         $bookings = Booking::with('passengers')
@@ -24,7 +34,7 @@ class BookingController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        // Penerbangan lama yang terminal/gate-nya masih kosong ikut diisi.
+        // Penerbangan lama yang terminal/gate/pesawatnya masih kosong ikut diisi.
         foreach ($bookings as $booking) {
             $this->ensureFlightInfo($booking);
         }
@@ -81,69 +91,6 @@ class BookingController extends Controller
         return response()->json([
             'booking' => $this->bookingData($booking->load('passengers')),
         ], 201);
-    }
-
-    /**
-     * Membuat tiga pemesanan contoh untuk akun yang belum punya pemesanan.
-     */
-    public function sample(Request $request): JsonResponse
-    {
-        $user = $request->user();
-
-        if (Booking::where('user_id', $user->id)->exists()) {
-            return response()->json(['created' => false]);
-        }
-
-        $ownerName = $user->id_name ?: $user->name;
-        $route = [
-            'from_code' => 'SUB',
-            'from_name' => 'Juanda',
-            'from_city' => 'Surabaya',
-            'to_code' => 'CGK',
-            'to_name' => 'Soekarno-Hatta',
-            'to_city' => 'Jakarta',
-        ];
-
-        $now = Carbon::now('Asia/Jakarta');
-
-        // Penerbangan lalu (selesai).
-        $past = $now->copy()->subDays(5)->setTime(14, 20);
-        $this->createBooking($user, $route + $this->schedule($past) + [
-            'code' => 'RT55ZA',
-            'airline' => 'Lion Air',
-            'flight_number' => 'JT 592',
-        ], $ownerName);
-
-        // Penerbangan 3 hari lagi (check-in belum dibuka).
-        $later = $now->copy()->addDays(3)->setTime(8, 15);
-        $this->createBooking($user, $route + $this->schedule($later) + [
-            'code' => 'QX81LD',
-            'airline' => 'Batik Air',
-            'flight_number' => 'ID 6512',
-        ], $ownerName);
-
-        // Penerbangan 5 jam lagi (check-in dibuka).
-        $soon = $now->copy()->addHours(5)->startOfMinute();
-        $soon->minute(intdiv($soon->minute, 5) * 5);
-
-        $booking = $this->createBooking($user, $route + $this->schedule($soon) + [
-            'code' => 'MF7K2P',
-            'airline' => 'Garuda Indonesia',
-            'flight_number' => 'GA 315',
-            'aircraft' => 'Boeing 737-800',
-            'terminal' => '2',
-            'gate' => 'B7',
-            'boarding_group' => 'A',
-        ], $ownerName);
-
-        $booking->passengers()->create([
-            'name' => 'Zahroni Zafiansyah',
-            'category' => 'Dewasa',
-            'is_primary' => false,
-            'id_type' => 'KTP',
-        ]);
-
-        return response()->json(['created' => true], 201);
     }
 
     public function addPassenger(Request $request, Booking $booking): JsonResponse
@@ -239,14 +186,19 @@ class BookingController extends Controller
     }
 
     /**
-     * Mengisi terminal, gate, dan grup boarding yang masih kosong.
+     * Mengisi terminal, gate, grup boarding, dan pesawat yang masih kosong.
      * Ini simulasi (bukan data bandara): nilainya dihitung dari maskapai,
      * nomor penerbangan, dan tanggal, jadi penerbangan yang sama selalu
      * mendapat nilai yang sama.
      */
     private function ensureFlightInfo(Booking $booking): void
     {
-        if ($booking->terminal && $booking->gate && $booking->boarding_group) {
+        if (
+            $booking->terminal
+            && $booking->gate
+            && $booking->boarding_group
+            && $booking->aircraft
+        ) {
             return;
         }
 
@@ -270,6 +222,11 @@ class BookingController extends Controller
 
         if (! $booking->boarding_group) {
             $booking->boarding_group = $groups[($seed >> 9) % 3];
+        }
+
+        if (! $booking->aircraft) {
+            $fleet = self::FLEET[$booking->airline] ?? self::DEFAULT_FLEET;
+            $booking->aircraft = $fleet[($seed >> 11) % count($fleet)];
         }
 
         $booking->save();
@@ -341,17 +298,6 @@ class BookingController extends Controller
         }
 
         return [$items, $passengers];
-    }
-
-    private function schedule(Carbon $departure): array
-    {
-        return [
-            'flight_date' => $departure->format('Y-m-d'),
-            'depart_time' => $departure->format('H:i'),
-            'arrive_time' => $departure->copy()->addMinutes(90)->format('H:i'),
-            'duration' => '1j 30m',
-            'boarding_time' => $departure->copy()->subMinutes(40)->format('H:i'),
-        ];
     }
 
     private function createBooking(User $user, array $attributes, string $passengerName): Booking
