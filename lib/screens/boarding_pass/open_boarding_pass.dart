@@ -5,21 +5,37 @@ import '../../models/booking_store.dart';
 import '../../models/next_booking.dart';
 import 'boarding_pass_screen.dart';
 
-/// Penerbangan terdekat yang sudah check-in dan belum selesai.
-/// Kembali null kalau belum ada.
+/// Penerbangan yang boarding pass-nya dibuka dari Home.
+///
+/// 1. Penerbangan yang sudah check-in dan belum berangkat (yang terdekat).
+/// 2. Kalau tidak ada, penerbangan yang sudah check-in dan sudah lewat
+///    (yang paling baru), supaya boarding pass lama tetap bisa dibuka.
+/// Kembali null kalau belum ada yang check-in.
 Booking? checkedInBooking() {
-  final candidates = myBookings.where((booking) {
-    if (booking.status == TripStatus.finished) return false;
-    return booking.passengers.any((passenger) => passenger.checkedIn);
-  }).toList();
+  final checkedIn = myBookings
+      .where(
+        (booking) =>
+            booking.passengers.any((passenger) => passenger.checkedIn),
+      )
+      .toList();
 
-  if (candidates.isEmpty) return null;
+  if (checkedIn.isEmpty) return null;
 
-  candidates.sort(
-    (a, b) => departureOf(a).compareTo(departureOf(b)),
+  final upcoming = checkedIn
+      .where((booking) => booking.status != TripStatus.finished)
+      .toList();
+
+  if (upcoming.isNotEmpty) {
+    upcoming.sort(
+      (a, b) => departureOf(a).compareTo(departureOf(b)),
+    );
+    return upcoming.first;
+  }
+
+  checkedIn.sort(
+    (a, b) => departureOf(b).compareTo(departureOf(a)),
   );
-
-  return candidates.first;
+  return checkedIn.first;
 }
 
 /// Membuka boarding pass dari kartu di Home.
