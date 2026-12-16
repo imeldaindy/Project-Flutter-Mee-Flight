@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:printing/printing.dart';
 
 import '../../core/api_client.dart';
 import '../../core/app_colors.dart';
@@ -656,8 +658,55 @@ class _AttachmentStrip extends StatelessWidget {
   String _url(Map<String, dynamic> file) =>
       '$_apiBase/admin/attachments/${file['id']}';
 
-  bool _isImage(Map<String, dynamic> file) =>
-      '${file['mime'] ?? ''}'.startsWith('image/');
+  /// Ekstensi dari nama file asli, misalnya "pdf" dari "tiket.pdf".
+  String _ext(Map<String, dynamic> file) {
+    final name = '${file['name'] ?? ''}'.toLowerCase();
+    final dot = name.lastIndexOf('.');
+    return dot < 0 ? '' : name.substring(dot + 1);
+  }
+
+  bool _isImage(Map<String, dynamic> file) {
+    final mime = '${file['mime'] ?? ''}'.toLowerCase();
+    return mime.startsWith('image/') ||
+        const ['jpg', 'jpeg', 'png', 'gif', 'webp'].contains(_ext(file));
+  }
+
+  bool _isPdf(Map<String, dynamic> file) {
+    final mime = '${file['mime'] ?? ''}'.toLowerCase();
+    return mime.contains('pdf') || _ext(file) == 'pdf';
+  }
+
+  /// Mengunduh PDF dengan token admin, lalu menampilkannya.
+  Future<void> _openPdf(BuildContext context, Map<String, dynamic> file) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Membuka lampiran...')),
+    );
+
+    try {
+      final response = await http.get(
+        Uri.parse(_url(file)),
+        headers: _headers,
+      );
+
+      if (response.statusCode != 200) {
+        throw Exception('HTTP ${response.statusCode}');
+      }
+
+      final bytes = response.bodyBytes;
+      messenger.hideCurrentSnackBar();
+
+      await Printing.layoutPdf(
+        name: '${file['name']}',
+        onLayout: (_) async => bytes,
+      );
+    } catch (_) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Lampiran tidak bisa dibuka. Coba lagi.')),
+      );
+    }
+  }
 
   void _open(BuildContext context, Map<String, dynamic> file) {
     showDialog(
@@ -743,35 +792,53 @@ class _AttachmentStrip extends StatelessWidget {
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: _background,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.picture_as_pdf, color: Color(0xFFE5484D)),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${file['name']}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: navy),
-                ),
-                const Text(
-                  'Buka lewat admin web',
-                  style: TextStyle(fontSize: 11, color: Colors.black54),
-                ),
-              ],
+    final canOpen = _isPdf(file);
+
+    return GestureDetector(
+      onTap: () {
+        if (canOpen) {
+          _openPdf(context, file);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Format ini hanya bisa dibuka lewat admin web.'),
             ),
-          ),
-        ],
+          );
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: _background,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              canOpen ? Icons.picture_as_pdf : Icons.insert_drive_file,
+              color: const Color(0xFFE5484D),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${file['name']}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: navy),
+                  ),
+                  Text(
+                    canOpen ? 'Ketuk untuk membuka' : 'Buka lewat admin web',
+                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
