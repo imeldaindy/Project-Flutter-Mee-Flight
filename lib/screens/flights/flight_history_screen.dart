@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_colors.dart';
+import '../../models/booking_store.dart';
 import '../../models/flight_history.dart';
 
 enum _HistoryFilter { all, finished, cancelled }
@@ -15,16 +16,16 @@ class FlightHistoryScreen extends StatefulWidget {
 class _FlightHistoryScreenState extends State<FlightHistoryScreen> {
   _HistoryFilter _filter = _HistoryFilter.all;
 
-  List<FlightHistoryItem> get _items {
+  List<FlightHistoryItem> _itemsFor(List<FlightHistoryItem> all) {
     switch (_filter) {
       case _HistoryFilter.all:
-        return flightHistory;
+        return all;
       case _HistoryFilter.finished:
-        return flightHistory
+        return all
             .where((item) => item.status == HistoryStatus.finished)
             .toList();
       case _HistoryFilter.cancelled:
-        return flightHistory
+        return all
             .where((item) => item.status == HistoryStatus.cancelled)
             .toList();
     }
@@ -43,8 +44,6 @@ class _FlightHistoryScreenState extends State<FlightHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _items;
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -65,61 +64,70 @@ class _FlightHistoryScreenState extends State<FlightHistoryScreen> {
           ),
         ),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                _FilterChip(
-                  label: 'Semua',
-                  selected: _filter == _HistoryFilter.all,
-                  onTap: () => setState(() => _filter = _HistoryFilter.all),
-                ),
-                const SizedBox(width: 10),
-                _FilterChip(
-                  label: 'Selesai',
-                  selected: _filter == _HistoryFilter.finished,
-                  onTap: () =>
-                      setState(() => _filter = _HistoryFilter.finished),
-                ),
-                const SizedBox(width: 10),
-                _FilterChip(
-                  label: 'Dibatalkan',
-                  selected: _filter == _HistoryFilter.cancelled,
-                  onTap: () =>
-                      setState(() => _filter = _HistoryFilter.cancelled),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: items.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: Text(
-                        _emptyText,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
+      body: ValueListenableBuilder<int>(
+        valueListenable: bookingsChanged,
+        builder: (context, _, __) {
+          final items = _itemsFor(loadFlightHistory());
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    _FilterChip(
+                      label: 'Semua',
+                      selected: _filter == _HistoryFilter.all,
+                      onTap: () =>
+                          setState(() => _filter = _HistoryFilter.all),
                     ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                    itemCount: items.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 16),
-                    itemBuilder: (context, index) =>
-                        _HistoryCard(item: items[index]),
-                  ),
-          ),
-        ],
+                    const SizedBox(width: 10),
+                    _FilterChip(
+                      label: 'Selesai',
+                      selected: _filter == _HistoryFilter.finished,
+                      onTap: () =>
+                          setState(() => _filter = _HistoryFilter.finished),
+                    ),
+                    const SizedBox(width: 10),
+                    _FilterChip(
+                      label: 'Dibatalkan',
+                      selected: _filter == _HistoryFilter.cancelled,
+                      onTap: () =>
+                          setState(() => _filter = _HistoryFilter.cancelled),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: items.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Text(
+                            _emptyText,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        itemCount: items.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: 16),
+                        itemBuilder: (context, index) =>
+                            _HistoryCard(item: items[index]),
+                      ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

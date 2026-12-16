@@ -1,3 +1,7 @@
+import 'booking.dart';
+import 'booking_store.dart';
+import 'next_booking.dart';
+
 enum HistoryStatus { finished, cancelled }
 
 class FlightHistoryItem {
@@ -18,26 +22,30 @@ class FlightHistoryItem {
     required this.bookingCode,
     required this.status,
   });
+
+  factory FlightHistoryItem.fromBooking(Booking booking) {
+    return FlightHistoryItem(
+      airline: booking.airline,
+      flightNumber: booking.flightNumber,
+      fromCode: booking.fromCode,
+      toCode: booking.toCode,
+      dateLabel: booking.fullDateLabel,
+      bookingCode: booking.code,
+      status: HistoryStatus.finished,
+    );
+  }
 }
 
-/// Data contoh sesuai desain 29. Nanti diganti data asli dari API.
-final List<FlightHistoryItem> flightHistory = [
-  const FlightHistoryItem(
-    airline: 'Garuda Indonesia',
-    flightNumber: 'GA 315',
-    fromCode: 'SUB',
-    toCode: 'CGK',
-    dateLabel: '12 Nov 2026',
-    bookingCode: 'MF7K2P',
-    status: HistoryStatus.finished,
-  ),
-  const FlightHistoryItem(
-    airline: 'Lion Air',
-    flightNumber: 'JT 592',
-    fromCode: 'SUB',
-    toCode: 'CGK',
-    dateLabel: '25 Okt 2026',
-    bookingCode: 'RT55ZA',
-    status: HistoryStatus.finished,
-  ),
-];
+/// Riwayat milik akun yang sedang masuk: penerbangan berstatus Selesai
+/// dari daftar pemesanan (server), yang terbaru di atas.
+///
+/// Server belum punya status "Dibatalkan", jadi filter itu selalu kosong
+/// sampai fitur pembatalan dibuat.
+List<FlightHistoryItem> loadFlightHistory() {
+  final finished = myBookings
+      .where((booking) => booking.status == TripStatus.finished)
+      .toList()
+    ..sort((a, b) => departureOf(b).compareTo(departureOf(a)));
+
+  return finished.map(FlightHistoryItem.fromBooking).toList();
+}
