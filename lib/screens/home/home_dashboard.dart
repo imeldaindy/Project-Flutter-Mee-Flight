@@ -173,17 +173,20 @@ class HomeDashboard extends StatelessWidget {
                           return;
                         }
 
-                        if (booking.status == TripStatus.checkInOpen) {
+                        // Check-in dibuka atau sudah check-in: buka detail.
+                        if (booking.status == TripStatus.checkInOpen ||
+                            booking.allCheckedIn) {
                           open(FlightDetailScreen(booking: booking));
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Check-in belum dibuka untuk penerbangan ini.',
-                              ),
-                            ),
-                          );
+                          return;
                         }
+
+                        final message = booking.status == TripStatus.notOpen
+                            ? 'Check-in belum dibuka untuk penerbangan ini.'
+                            : 'Penerbangan ini sudah selesai.';
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(message)),
+                        );
                       },
                     );
                   },
