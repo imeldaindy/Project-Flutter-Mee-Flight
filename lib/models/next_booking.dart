@@ -44,35 +44,34 @@ int _statusPriority(TripStatus status) {
 
 /// Penerbangan yang ditampilkan di kartu Home.
 ///
-/// Urutan pilihan:
-/// 1. yang belum lewat waktunya dulu,
-/// 2. lalu yang check-in-nya sudah dibuka,
-/// 3. lalu yang berangkat paling awal.
-/// Penerbangan berstatus Selesai tidak pernah dipilih.
+/// 1. Penerbangan yang belum berangkat dipilih dulu, termasuk yang sudah
+///    check-in (tampil dengan label Selesai). Urutannya: check-in dibuka
+///    lebih dulu, lalu yang berangkat paling awal.
+/// 2. Kalau semua sudah berangkat, tampilkan yang terakhir berangkat.
+/// 3. Kalau belum ada penerbangan sama sekali, hasilnya null.
 Booking? nextBooking() {
+  if (myBookings.isEmpty) return null;
+
   final now = DateTime.now();
 
   final upcoming = myBookings
-      .where((booking) => booking.status != TripStatus.finished)
+      .where((booking) => departureOf(booking).isAfter(now))
       .toList();
 
-  if (upcoming.isEmpty) return null;
+  if (upcoming.isNotEmpty) {
+    upcoming.sort((a, b) {
+      final byStatus =
+          _statusPriority(a.status).compareTo(_statusPriority(b.status));
+      if (byStatus != 0) return byStatus;
 
-  upcoming.sort((a, b) {
-    final departureA = departureOf(a);
-    final departureB = departureOf(b);
+      return departureOf(a).compareTo(departureOf(b));
+    });
 
-    final pastA = departureA.isBefore(now) ? 1 : 0;
-    final pastB = departureB.isBefore(now) ? 1 : 0;
+    return upcoming.first;
+  }
 
-    if (pastA != pastB) return pastA.compareTo(pastB);
+  final past = List<Booking>.of(myBookings);
+  past.sort((a, b) => departureOf(b).compareTo(departureOf(a)));
 
-    final byStatus =
-        _statusPriority(a.status).compareTo(_statusPriority(b.status));
-    if (byStatus != 0) return byStatus;
-
-    return departureA.compareTo(departureB);
-  });
-
-  return upcoming.first;
+  return past.first;
 }
